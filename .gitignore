@@ -16,6 +16,8 @@ build/
 
 .kotlin
 # >>> agent-workflow project kit (scripts/link-project.sh) >>>
+/.agents/rules/android-cli-skills.md
+/.agents/rules/android-ui-automation.md
 /.agents/rules/artemis-mobile-testing.md
 /.agents/rules/branch-pr-policy.md
 /.agents/rules/build-and-format.md
