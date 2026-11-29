@@ -15,3 +15,9 @@ build/
 .intellijPlatform/
 
 .kotlin
+# >>> agent-workflow project kit (scripts/link-project.sh) >>>
+/.agents/
+/.claude/
+/.gemini/
+/tmp/
+# <<< agent-workflow project kit <<<
