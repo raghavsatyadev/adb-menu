@@ -16,25 +16,8 @@ build/
 
 .kotlin
 # >>> agent-workflow project kit (scripts/link-project.sh) >>>
-/.agents/rules/android-cli-skills.md
-/.agents/rules/android-ui-automation.md
-/.agents/rules/artemis-mobile-testing.md
-/.agents/rules/branch-pr-policy.md
-/.agents/rules/build-and-format.md
-/.agents/rules/parallel-agents.md
-/.agents/skills/android-device-test
-/.agents/skills/cmp-best-practices
-/.agents/skills/compose-screenshot-test
-/.agents/skills/fix-issue
-/.agents/skills/material3-expressive
-/.agents/skills/project-onboarding-setup
-/.agents/skills/workspace-cleanup
-/.claude/skills/android-device-test
-/.claude/skills/cmp-best-practices
-/.claude/skills/compose-screenshot-test
-/.claude/skills/fix-issue
-/.claude/skills/material3-expressive
-/.claude/skills/project-onboarding-setup
-/.claude/skills/workspace-cleanup
+/.agents/
+/.claude/
+/.gemini/
 /tmp/agents-replaced/
 # <<< agent-workflow project kit <<<
