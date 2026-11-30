@@ -2,6 +2,10 @@
 
 ## [[Unreleased]]
 
+## [1.7.6] - 2026-11-30
+
+- Upgrade Gradle, Kotlin, IntelliJ Platform Gradle Plugin and dependencies to latest
+
 ## [1.7.5] - 2026-11-15
 
 - Open Deep Link accepts links without `//`, such as `tel:123`, `mailto:user@example.com` and `geo:0,0`
