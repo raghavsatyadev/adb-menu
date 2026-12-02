@@ -1,5 +1,8 @@
 name: Check compatibility with latest Android Studio Canary
 on:
+  workflow_dispatch:
+  push:
+    branches: ['fix/canary-install-exception']
   schedule:
     - cron: '25 21 * * *'
 jobs:
