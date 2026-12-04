@@ -7,10 +7,11 @@ import com.intellij.openapi.ui.DialogWrapper
 import com.intellij.ui.JBColor
 import com.intellij.ui.components.JBCheckBox
 import com.intellij.ui.components.JBTextField
+import com.intellij.util.ui.JBUI
 import io.github.raghavsatyadev.adbidea.adb.command.DeepLinkOptions
 import java.awt.BorderLayout
-import java.awt.GridLayout
 import java.awt.Dimension
+import java.awt.GridLayout
 import java.awt.Toolkit
 import java.net.URI
 import javax.swing.JComponent
@@ -18,6 +19,7 @@ import javax.swing.JLabel
 import javax.swing.JPanel
 import javax.swing.event.DocumentEvent
 import javax.swing.event.DocumentListener
+import kotlin.math.min
 
 /** Asks for a deep link URL and how to launch it. Remembers the last choice per project. */
 class DeepLinkDialog(project: Project) : DialogWrapper(project, true) {
@@ -38,17 +40,20 @@ class DeepLinkDialog(project: Project) : DialogWrapper(project, true) {
   }
 
   override fun createCenterPanel(): JComponent {
-    val panel = JPanel(BorderLayout(8, 8))
+    val panel = JPanel(BorderLayout(JBUI.scale(8), JBUI.scale(8))).apply {
+      border = JBUI.Borders.empty(4, 2)
+    }
     panel.add(JLabel("Deep Link URL:"), BorderLayout.NORTH)
 
     // Inner panel contains the text field and validation message
-    val inner = JPanel(BorderLayout(4, 4))
+    val inner = JPanel(BorderLayout(JBUI.scale(4), JBUI.scale(4)))
 
-    // Make the text field half the screen width
+    // Cap field width cleanly for 4K / ultrawide monitors while staying roomy on laptops
     val screenWidth = Toolkit.getDefaultToolkit().screenSize.width
-    val preferredWidth = (screenWidth / 2)
+    val preferredWidth = min(JBUI.scale(480), screenWidth / 2)
     val currentPref = urlField.preferredSize
     urlField.preferredSize = Dimension(preferredWidth, currentPref.height)
+    urlField.emptyText.text = "myapp://screen/42 or https://example.com/path"
 
     // Add live validation listener
     urlField.document.addDocumentListener(object : DocumentListener {
@@ -65,7 +70,9 @@ class DeepLinkDialog(project: Project) : DialogWrapper(project, true) {
     val validationPanel = JPanel(BorderLayout(4, 0))
     validationPanel.add(validationLabel, BorderLayout.WEST)
 
-    val optionsPanel = JPanel(GridLayout(0, 1))
+    val optionsPanel = JPanel(GridLayout(0, 1, 0, JBUI.scale(4))).apply {
+      border = JBUI.Borders.emptyTop(6)
+    }
     optionsPanel.add(restrictToApp)
     optionsPanel.add(newTask)
     optionsPanel.add(clearTask)
@@ -90,11 +97,11 @@ class DeepLinkDialog(project: Project) : DialogWrapper(project, true) {
     } else if (isUrlValid) {
       validationLabel.icon = AllIcons.General.InspectionsOK
       validationLabel.text = "Valid URL"
-      validationLabel.foreground = JBColor(0x228B22, 0x228B22) // Dark green
+      validationLabel.foreground = JBColor(0x1B6B46, 0x73D299) // High-contrast botanical green in light & Darcula/New UI
     } else {
       validationLabel.icon = AllIcons.General.Error
       validationLabel.text = "Invalid URL format"
-      validationLabel.foreground = JBColor(0xDC143C, 0xDC143C) // Crimson red
+      validationLabel.foreground = JBColor(0xB3261E, 0xF28B82) // High-contrast M3/JetBrains error red in light & dark
     }
 
     // Disable OK button if URL is not valid

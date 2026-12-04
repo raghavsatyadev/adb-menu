@@ -9,8 +9,9 @@ import io.github.raghavsatyadev.adbidea.preference.ProjectPreferences
 import org.jetbrains.android.facet.AndroidFacet
 import org.jetbrains.android.util.AndroidBundle
 import org.joor.Reflect
+import com.intellij.ui.components.JBCheckBox
+import com.intellij.util.ui.JBUI
 import java.awt.BorderLayout
-import javax.swing.JCheckBox
 import javax.swing.JComponent
 import javax.swing.JPanel
 
@@ -26,7 +27,9 @@ class DeviceChooserDialog(private val myProject: Project, facet: AndroidFacet?) 
 
     private val rootPanel = JPanel(BorderLayout())
     private val deviceChooserWrapper = JPanel(BorderLayout())
-    private val useSameDeviceCheckBox = JCheckBox("Use same device(s) for future commands")
+    private val useSameDeviceCheckBox = JBCheckBox("Use same device(s) for future commands").apply {
+        border = JBUI.Borders.emptyTop(8)
+    }
 
     private val myDeviceChooser: MyDeviceChooser
 

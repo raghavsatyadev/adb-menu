@@ -55,11 +55,15 @@ class AdbToolWindowFactory : ToolWindowFactory, DumbAware {
 
   private fun actionButton(action: AnAction): JButton {
     val presentation = action.templatePresentation
-    return JButton(presentation.text).apply {
+    return JButton(presentation.text, presentation.icon).apply {
       toolTipText = presentation.description
       horizontalAlignment = SwingConstants.LEFT
+      iconTextGap = JBUI.scale(8)
       alignmentX = Component.LEFT_ALIGNMENT
-      maximumSize = Dimension(Int.MAX_VALUE, preferredSize.height)
+      putClientProperty("JButton.buttonType", "borderless")
+      margin = JBUI.insets(6, 10)
+      isFocusPainted = true
+      maximumSize = Dimension(Int.MAX_VALUE, JBUI.scale(34))
       addActionListener {
         ActionManager.getInstance()
           .tryToExecute(action, null, this, ActionPlaces.TOOLWINDOW_CONTENT, true)

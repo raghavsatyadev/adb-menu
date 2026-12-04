@@ -1,69 +1,95 @@
-Full Credit for the plugin development goes to [Philippe Breault](https://github.com/pbreault). I
-have only made this plugin because previous one was not maintained anymore.
+<div align="center">
 
-ADB Menu
-========
+<img src="src/main/resources/META-INF/pluginIcon.svg" width="96" alt="ADB Menu icon" />
 
-A plugin for Android Studio and Intellij IDEA that speeds up your day to day android development.
+# ADB Menu
 
-The following commands are provided:
+**One-click ADB commands inside Android Studio and IntelliJ IDEA.**
 
-* Uninstall App
-* Kill App
-* Start App
-* Restart App
-* Clear App Data
-* Clear App Data and Restart
+Maintained fork of [pbreault/adb-idea](https://github.com/pbreault/adb-idea), updated for modern IntelliJ builds with a dedicated tool window, deep link sender, permission and network toggles, and Flutter / React Native root-project support.
 
-Usage
-=====
+[![JetBrains Marketplace](https://img.shields.io/jetbrains/plugin/v/28868-adb-menu?style=flat-square&label=Marketplace&color=1b6b46)](https://plugins.jetbrains.com/plugin/28868-adb-menu)
+[![Downloads](https://img.shields.io/jetbrains/plugin/d/28868-adb-menu?style=flat-square&color=3b4cca)](https://plugins.jetbrains.com/plugin/28868-adb-menu)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-d97706?style=flat-square)](LICENSE.txt)
 
-Quick Operations Popup
------------------
+[Install from JetBrains Marketplace](https://plugins.jetbrains.com/plugin/28868-adb-menu)
 
-The number on the left is a shortcut that will stay the same for your muscle memory pleasure.
+</div>
 
-* Mac OSX: Ctrl+Shift+A
-* Windows/Linux: Ctrl+Alt+Shift+A
+---
 
-![Logo](website/adb_operations_popup.png)
+## Included Commands
 
-Find Actions
------------------
-Each command is prefixed by "ADB", so you can quickly filter through adb commands using
-the "[Find Actions](http://www.jetbrains.com/idea/webhelp/navigating-to-action.html)" shortcut.
+| Category | Commands |
+| --- | --- |
+| **App lifecycle** | Start App, Restart App, Kill App, Uninstall App |
+| **Storage &amp; reset** | Clear App Data, Clear App Data and Restart |
+| **Debugging** | Start App With Debugger, Restart App With Debugger, Clear App Data and Restart With Debugger |
+| **Permissions** | Grant Permissions, Revoke Permissions, Revoke Permissions and Restart |
+| **Deep links** | Open Deep Link (remembers last URL per project; supports current-app, new-task, and clear-task flags) |
+| **Device radios** | Enable / Disable Wi-Fi, Enable / Disable Mobile Data |
 
-![Logo](website/find_actions.png)
+Works with native Android / Compose Multiplatform projects, plus **Flutter** and **React Native** projects opened at their root folder (reads the application ID from `android/app`).
 
-The Menu Way
-------------
-You can find every command in the following menu:
-`Tools->Android->ADB Menu`
+## Three Ways to Run Any Command
 
+1. **ADB Menu Tool Window:** Open the **ADB Menu** tab on the right sidebar for single-click buttons.
+2. **Quick Operations Popup:** Press `Ctrl+Alt+Shift+A` on Windows/Linux or `Ctrl+Shift+A` on macOS, then press the number key next to the action.
+3. **Find Action or Menu:** Search `"ADB"` in **Find Action** (`Ctrl+Shift+A` / `Cmd+Shift+A`), or open **Tools > Android > ADB Menu**.
 
-Installation
-========
+<p align="center">
+  <img src="website/adb_operations_popup.png" width="33%" alt="ADB Operations quick popup" />
+  <img src="website/find_actions.png" width="59%" alt="Searching ADB commands in Find Action" />
+</p>
 
-Download and install *ADB Menu* directly from Intellij / Android Studio:
-`Preferences/Settings->Plugins->Browse Repositories`
+*(Widths are scaled proportionally so both screenshots match in height.)*
 
-Alternatively, you can [download the plugin](https://plugins.jetbrains.com/plugin/28868-adb-menu)
-from the jetbrains plugin site and install it manually in:
-`Preferences/Settings->Plugins->Install plugin from disk`
+## Install
 
-License
-=======
+1. In Android Studio or IntelliJ IDEA, open **Settings > Plugins > Marketplace**, search for **ADB Menu**, and click **Install**.
+2. Or download the zip from the [JetBrains Marketplace page](https://plugins.jetbrains.com/plugin/28868-adb-menu) and pick **Settings > Plugins > Gear icon > Install Plugin from Disk**.
 
-    Copyright 2025 Raghav Satyadev
+<details>
+<summary>Build from source</summary>
 
-    Licensed under the Apache License, Version 2.0 (the "License");
-    you may not use this file except in compliance with the License.
-    You may obtain a copy of the License at
+Requires JDK 21.
 
-       http://www.apache.org/licenses/LICENSE-2.0
+```bash
+./gradlew buildPlugin   # builds the installable plugin zip in build/distributions/
+./gradlew test          # runs unit tests
+```
 
-    Unless required by applicable law or agreed to in writing, software
-    distributed under the License is distributed on an "AS IS" BASIS,
-    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-    See the License for the specific language governing permissions and
-    limitations under the License.
+</details>
+
+## Credits
+
+Original plugin created by [Philippe Breault](https://github.com/pbreault/adb-idea).
+
+## Support
+
+<div align="center">
+
+<a href="https://raghavsatyadev.github.io/donate/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raghavsatyadev.github.io/donate/card-dark.png">
+    <img src="https://raghavsatyadev.github.io/donate/card-light.png" width="720" alt="Support my work: scan the QR or copy the UPI ID satyadev@goaxb">
+  </picture>
+</a>
+
+</div>
+
+```text
+satyadev@goaxb
+```
+
+<div align="center">
+
+Outside India:
+
+[![Sponsor on GitHub](https://img.shields.io/badge/Sponsor_on-GitHub-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/raghavsatyadev)
+
+</div>
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE.txt).
