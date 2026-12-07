@@ -38,11 +38,9 @@ Works with native Android / Compose Multiplatform projects, plus **Flutter** and
 3. **Find Action or Menu:** Search `"ADB"` in **Find Action** (`Ctrl+Shift+A` / `Cmd+Shift+A`), or open **Tools > Android > ADB Menu**.
 
 <p align="center">
-  <img src="website/adb_operations_popup.png" width="33%" alt="ADB Operations quick popup" />
-  <img src="website/find_actions.png" width="59%" alt="Searching ADB commands in Find Action" />
+  <img src="website/adb_operations_popup.png" width="40%" alt="ADB Operations quick popup" />
+  <img src="website/find_actions.png" width="51%" alt="Searching ADB commands in Find Action" />
 </p>
-
-*(Widths are scaled proportionally so both screenshots match in height.)*
 
 ## Install
 
@@ -52,12 +50,25 @@ Works with native Android / Compose Multiplatform projects, plus **Flutter** and
 <details>
 <summary>Build from source</summary>
 
-Requires JDK 21.
+Requires JDK 21. To have a coding agent build it, open the cloned repo and paste:
+
+```text
+Audit this repository before running anything: read build.gradle.kts, gradle.properties,
+gradle/wrapper/gradle-wrapper.properties, the Gradle wrapper scripts, shell scripts and
+.github/workflows. Report network downloads, scripts that run at build time and anything
+that uploads or publishes. Wait for my approval. Then run
+./gradlew buildPlugin --no-configuration-cache with JDK 21 and give me the path of the zip
+in build/distributions/. Do not run release.sh or publishPlugin.
+```
+
+Or build it yourself:
 
 ```bash
-./gradlew buildPlugin   # builds the installable plugin zip in build/distributions/
-./gradlew test          # runs unit tests
+./gradlew buildPlugin --no-configuration-cache   # plugin zip in build/distributions/
+./gradlew test                                   # runs unit tests
 ```
+
+Install the zip with **Settings > Plugins > Gear icon > Install Plugin from Disk**.
 
 </details>
 
