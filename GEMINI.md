@@ -1,3 +1,0 @@
-# AGENT INSTRUCTIONS
-
-Read [AGENTS.md](AGENTS.md).

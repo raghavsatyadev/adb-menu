@@ -16,6 +16,9 @@ build/
 
 .kotlin
 # >>> agent-workflow project kit (scripts/link-project.sh) >>>
+/AGENTS.md
+/CLAUDE.md
+/GEMINI.md
 /.agents/
 /.claude/
 /.gemini/
