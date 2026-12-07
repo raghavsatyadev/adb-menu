@@ -67,28 +67,11 @@ Original plugin created by [Philippe Breault](https://github.com/pbreault/adb-id
 
 ## Support
 
-<div align="center">
+My apps and tools are free and open source. If one saves you time, you can support the work:
 
-<a href="https://raghavsatyadev.github.io/donate/">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raghavsatyadev.github.io/donate/card-dark.png">
-    <img src="https://raghavsatyadev.github.io/donate/card-light.png" width="720" alt="Support my work: scan the QR or copy the UPI ID satyadev@goaxb">
-  </picture>
-</a>
-
-</div>
-
-```text
-satyadev@goaxb
-```
-
-<div align="center">
-
-Outside India:
-
-[![Sponsor on GitHub](https://img.shields.io/badge/Sponsor_on-GitHub-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/raghavsatyadev)
-
-</div>
+| India (UPI) | International (GitHub Sponsors) |
+| :---: | :---: |
+| <a href="https://raghavsatyadev.github.io/donate/"><img src="https://raghavsatyadev.github.io/donate/upi-qr.png" width="136" alt="UPI QR code for satyadev@goaxb" /></a><br />`satyadev@goaxb` · [Open donate page](https://raghavsatyadev.github.io/donate/) | [![Sponsor on GitHub](https://img.shields.io/badge/Sponsor_on_GitHub-raghavsatyadev-1b6b46?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/raghavsatyadev)<br />One-time or monthly via GitHub Sponsors |
 
 ## License
 
