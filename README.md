@@ -50,25 +50,27 @@ Works with native Android / Compose Multiplatform projects, plus **Flutter** and
 <details>
 <summary>Build from source</summary>
 
-Requires JDK 21. To have a coding agent build it, open the cloned repo and paste:
+Requires JDK 21. To have a coding agent clone, audit, and build it, paste:
 
 ```text
-Audit this repository before running anything: read build.gradle.kts, gradle.properties,
-gradle/wrapper/gradle-wrapper.properties, the Gradle wrapper scripts, shell scripts and
-.github/workflows. Report network downloads, scripts that run at build time and anything
-that uploads or publishes. Wait for my approval. Then run
-./gradlew buildPlugin --no-configuration-cache with JDK 21 and give me the path of the zip
-in build/distributions/. Do not run release.sh or publishPlugin.
+Help me build ADB Menu from source: https://github.com/raghavsatyadev/adb-menu.git
+
+1. Clone the repository locally (ask me where if unsure). Do not run any script or Gradle task yet.
+2. Audit build.gradle.kts, gradle.properties, gradle/wrapper/gradle-wrapper.properties, the Gradle
+   wrapper scripts, shell scripts, and .github/workflows. Report network downloads, scripts that
+   run at build time, and anything that uploads or publishes.
+3. Wait for my explicit approval. Then run ./gradlew buildPlugin --no-configuration-cache with
+   JDK 21 and give me the path of the zip in build/distributions/. Do not run release.sh or
+   publishPlugin.
 ```
 
-Or build it yourself:
+Or build it yourself in one command:
 
 ```bash
-./gradlew buildPlugin --no-configuration-cache   # plugin zip in build/distributions/
-./gradlew test                                   # runs unit tests
+git clone https://github.com/raghavsatyadev/adb-menu.git && cd adb-menu && ./gradlew buildPlugin --no-configuration-cache
 ```
 
-Install the zip with **Settings > Plugins > Gear icon > Install Plugin from Disk**.
+Install the generated zip from `build/distributions/` via **Settings > Plugins > Gear icon > Install Plugin from Disk**.
 
 </details>
 
