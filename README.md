@@ -64,10 +64,12 @@ Help me build ADB Menu from source: https://github.com/raghavsatyadev/adb-menu.g
    publishPlugin.
 ```
 
-Or build it yourself in one command:
+Or build it yourself:
 
 ```bash
-git clone https://github.com/raghavsatyadev/adb-menu.git && cd adb-menu && ./gradlew buildPlugin --no-configuration-cache
+git clone https://github.com/raghavsatyadev/adb-menu.git
+cd adb-menu
+./gradlew buildPlugin --no-configuration-cache
 ```
 
 Install the generated zip from `build/distributions/` via **Settings > Plugins > Gear icon > Install Plugin from Disk**.
