@@ -22,7 +22,9 @@ plugins {
 }
 
 repositories {
+    mavenLocal { content { includeGroup("com.github.raghavsatyadev.AppKit") } }
     mavenCentral()
+    maven("https://jitpack.io") { content { includeGroup("com.github.raghavsatyadev.AppKit") } }
     intellijPlatform { defaultRepositories() }
 }
 
@@ -135,6 +137,12 @@ dependencies {
     }
 
     implementation("org.jooq:joor:0.9.17")
+    // Pure-JVM log redaction + GitHub issue URL builder. The IDE already ships kotlin-stdlib and
+    // kotlinx-coroutines, so bundling our own copies would clash with the platform classloader.
+    implementation("com.github.raghavsatyadev.AppKit:diagnostics-core:0.1.0") {
+        exclude(group = "org.jetbrains.kotlin")
+        exclude(group = "org.jetbrains.kotlinx")
+    }
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.mockito:mockito-core:5.24.0")

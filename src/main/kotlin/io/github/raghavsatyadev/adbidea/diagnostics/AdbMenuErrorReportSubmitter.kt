@@ -1,21 +1,30 @@
 package io.github.raghavsatyadev.adbidea.diagnostics
 
 import com.intellij.ide.BrowserUtil
+import com.intellij.ide.plugins.PluginManagerCore
 import com.intellij.openapi.application.ApplicationInfo
 import com.intellij.openapi.diagnostic.ErrorReportSubmitter
 import com.intellij.openapi.diagnostic.IdeaLoggingEvent
 import com.intellij.openapi.diagnostic.SubmittedReportInfo
+import com.intellij.openapi.extensions.PluginId
 import com.intellij.openapi.ide.CopyPasteManager
 import com.intellij.openapi.ui.Messages
 import com.intellij.util.Consumer
+import io.github.raghavsatyadev.appkit.diagnostics.CrashReport
+import io.github.raghavsatyadev.appkit.diagnostics.DiagnosticsConfig
+import io.github.raghavsatyadev.appkit.diagnostics.GitHubIssueBuilder
+import io.github.raghavsatyadev.appkit.diagnostics.ReportKind
 import java.awt.Component
 import java.awt.datatransfer.StringSelection
-import java.net.URLEncoder
-import java.nio.charset.StandardCharsets
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 
 /**
  * Local-only error reporter for ADB Menu. Nothing is collected or sent until the user clicks
  * "Report to GitHub", reviews/confirms, and submits the prefilled issue in their browser.
+ *
+ * Redaction (`LogRedactor`) and the prefilled issue URL (with its length budget) come from AppKit's
+ * `diagnostics-core` so every app shares the same rules.
  */
 class AdbMenuErrorReportSubmitter : ErrorReportSubmitter() {
     override fun getReportActionText(): String = "Report to GitHub (ADB Menu)"
@@ -28,24 +37,9 @@ class AdbMenuErrorReportSubmitter : ErrorReportSubmitter() {
     ): Boolean {
         val event = events.firstOrNull()
         val rawTrace = event?.throwableText.orEmpty()
-        val summary = redact(event?.message?.takeIf { it.isNotBlank() } ?: rawTrace.lineSequence().firstOrNull() ?: "Plugin error")
-        val env = buildEnvironmentLine()
-        val body = buildString {
-            appendLine("## Summary")
-            appendLine(redact(additionalInfo?.trim().orEmpty().ifBlank { "An error occurred in ADB Menu." }))
-            appendLine()
-            appendLine("## Environment")
-            appendLine(env)
-            if (rawTrace.isNotBlank()) {
-                appendLine()
-                appendLine("<details><summary>Redacted stack trace</summary>")
-                appendLine()
-                appendLine("```text")
-                appendLine(redact(rawTrace))
-                appendLine("```")
-                appendLine("</details>")
-            }
-        }
+        val summary = event?.message?.takeIf { it.isNotBlank() }
+            ?: rawTrace.lineSequence().firstOrNull()
+            ?: "Plugin error"
 
         val confirmed = Messages.showYesNoDialog(
             null as com.intellij.openapi.project.Project?,
@@ -60,10 +54,18 @@ class AdbMenuErrorReportSubmitter : ErrorReportSubmitter() {
             return false
         }
 
-        openGitHubIssue(
-            title = "[Crash] ${summary.take(80)}",
-            labels = "bug,crash",
-            fullBody = body
+        val now = ZonedDateTime.now()
+        val crash = CrashReport(
+            timestampMs = now.toInstant().toEpochMilli(),
+            formattedTime = now.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME),
+            summary = summary,
+            stackTrace = rawTrace,
+        )
+        openIssue(
+            kind = ReportKind.CRASH,
+            description = additionalInfo?.trim().orEmpty().ifBlank { "An error occurred in ADB Menu." },
+            crashReport = crash,
+            includeEnvironment = true,
         )
         consumer.consume(SubmittedReportInfo(SubmittedReportInfo.SubmissionStatus.NEW_ISSUE))
         return true
@@ -71,45 +73,46 @@ class AdbMenuErrorReportSubmitter : ErrorReportSubmitter() {
 
     companion object {
         private const val REPO = "raghavsatyadev/adb-menu"
-        private const val MAX_ENCODED_BODY = 4800
+        private const val PLUGIN_ID = "io.github.raghavsatyadev.adbidea"
 
-        private val winUser = Regex("""[A-Za-z]:\\Users\\[^\\\s"'<>|]+""")
-        private val unixUser = Regex("""/(?:Users|home)/[^/\s"'<>|]+""")
-        private val email = Regex("""[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}""")
-        private val lanIp = Regex("""\b(?:(?:10|127)\.\d{1,3}|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}\b""")
-        private val token = Regex("""(?i)\b(Bearer|Basic)\s+[A-Za-z0-9\-._~+/]+=*""")
+        /**
+         * Opens a prefilled GitHub issue. If the redacted report is too long for a URL, the full
+         * report is copied to the clipboard and the issue body asks the user to paste it.
+         */
+        fun openIssue(
+            kind: ReportKind,
+            description: String,
+            crashReport: CrashReport? = null,
+            includeEnvironment: Boolean,
+        ) {
+            val payload = GitHubIssueBuilder.build(
+                config = diagnosticsConfig(),
+                kind = kind,
+                title = "",
+                userDescription = description,
+                crashReport = crashReport,
+                recentLogs = emptyList(),
+                includeDeviceInfo = includeEnvironment,
+                includeCrashTrace = crashReport != null,
+                includeLogs = false,
+            )
+            if (payload.wasTruncated) {
+                CopyPasteManager.getInstance().setContents(StringSelection(payload.fullMarkdown))
+            }
+            BrowserUtil.browse(payload.url)
+        }
 
-        fun redact(text: String): String =
-            text
-                .replace(winUser, "~")
-                .replace(unixUser, "~")
-                .replace(token, "$1 <REDACTED>")
-                .replace(email, "<REDACTED_EMAIL>")
-                .replace(lanIp, "<REDACTED_IP>")
-
-        fun buildEnvironmentLine(): String {
+        private fun diagnosticsConfig(): DiagnosticsConfig {
+            val pluginVersion =
+                PluginManagerCore.getPlugin(PluginId.getId(PLUGIN_ID))?.version.orEmpty()
             val info = ApplicationInfo.getInstance()
             val os = "${System.getProperty("os.name", "")} ${System.getProperty("os.version", "")}"
-            return "- **IDE:** ${info.fullApplicationName} (${info.build.asString()})\n- **OS:** $os"
+            return DiagnosticsConfig(
+                appName = "ADB Menu",
+                appVersion = pluginVersion,
+                githubRepo = REPO,
+                platformLabel = "${info.fullApplicationName} (${info.build.asString()}) on $os",
+            )
         }
-
-        fun openGitHubIssue(title: String, labels: String, fullBody: String) {
-            var encodedBody = encode(fullBody)
-            if (encodedBody.length > MAX_ENCODED_BODY) {
-                CopyPasteManager.getInstance().setContents(StringSelection(fullBody))
-                encodedBody = encode(
-                    "## Summary\n\n> Full redacted diagnostics were copied to your clipboard (too long for a URL). Paste them here."
-                )
-            }
-            val url =
-                "https://github.com/$REPO/issues/new" +
-                    "?labels=${encode(labels)}" +
-                    "&title=${encode(title)}" +
-                    "&body=$encodedBody"
-            BrowserUtil.browse(url)
-        }
-
-        private fun encode(s: String): String =
-            URLEncoder.encode(s, StandardCharsets.UTF_8).replace("+", "%20")
     }
 }
