@@ -1,0 +1,23 @@
+﻿name: Bug or Crash Report
+description: Report a bug or crash (local logs are redacted and only shared when you submit this form)
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the bug or crash and steps to reproduce.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App / Tool Version & OS
+      placeholder: e.g. v1.0.0 on Android 15 / Windows 11
+  - type: textarea
+    id: logs
+    attributes:
+      label: Redacted Crash Trace or Local Logs (optional)
+      description: Paste redacted logs from the app's Report Bug screen if applicable.
+      render: text

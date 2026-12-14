@@ -3,6 +3,7 @@
     <name>ADB Menu</name>
     <vendor url="https://github.com/raghavsatyadev">Raghav Satyadev</vendor>
     <extensions defaultExtensionNs="com.intellij">
+        <errorHandler implementation="io.github.raghavsatyadev.adbidea.diagnostics.AdbMenuErrorReportSubmitter"/>
         <!-- Notification group for logging -->
         <notificationGroup displayType="NONE" id="ADB Menu (Logging)" isLogByDefault="true"/>
 
@@ -136,6 +137,13 @@
                     description="Disable mobile data on device or emulator"
                     id="io.github.raghavsatyadev.adbidea.action.DisableMobileAction"
                     text="ADB Disable Mobile Data"/>
+
+            <separator/>
+
+            <action class="io.github.raghavsatyadev.adbidea.action.ReportBugAction"
+                    description="Report a bug or send feedback for ADB Menu on GitHub"
+                    id="io.github.raghavsatyadev.adbidea.action.ReportBugAction"
+                    text="ADB Report Bug / Feedback"/>
 
         </group>
     </actions>
