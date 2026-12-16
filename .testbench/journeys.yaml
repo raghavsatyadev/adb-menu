@@ -1,0 +1,8 @@
+- id: adbmenu_01_plugin_tests
+  name: "Static — IntelliJ Plugin Unit & Build Check"
+  journey: static
+  driver: static_cmd
+  tier: nightly
+  target_surface: host
+  command: "./gradlew test --no-daemon -Pkotlin.compiler.execution.strategy=in-process -q"
+  component_tags: ["adb-menu", "IntelliJPlugin"]
