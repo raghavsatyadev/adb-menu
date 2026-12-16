@@ -1,0 +1,32 @@
+- id: adbmenu_01_plugin_manifest_integrity
+  name: "Static — plugin.xml manifest integrity (classes, icons, ids, metadata)"
+  project_id: adb-menu
+  journey: static
+  driver: static_cmd
+  tier: smoke
+  target_surface: host
+  command: "python .testbench/checks/check_plugin_xml.py"
+  timeout_sec: 120
+  component_tags: ["AdbMenu", "IntelliJPlugin", "Gradle"]
+
+- id: adbmenu_02_unit_tests
+  name: "Static — existing JUnit/Mockito/Truth plugin unit tests"
+  project_id: adb-menu
+  journey: static
+  driver: static_cmd
+  tier: smoke
+  target_surface: host
+  command: ".\\gradlew.bat test --no-daemon -Pkotlin.compiler.execution.strategy=in-process -q"
+  timeout_sec: 900
+  component_tags: ["AdbMenu", "IntelliJPlugin", "Gradle"]
+
+- id: adbmenu_03_build_plugin_archive
+  name: "Static — build installable plugin ZIP (buildPlugin)"
+  project_id: adb-menu
+  journey: static
+  driver: static_cmd
+  tier: nightly
+  target_surface: host
+  command: ".\\gradlew.bat buildPlugin --no-configuration-cache --no-daemon -Pkotlin.compiler.execution.strategy=in-process -q"
+  timeout_sec: 1200
+  component_tags: ["AdbMenu", "IntelliJPlugin", "Gradle"]
