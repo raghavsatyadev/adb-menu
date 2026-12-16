@@ -44,6 +44,8 @@ Works with native Android / Compose Multiplatform projects, plus **Flutter** and
 
 ## Install
 
+Requires Android Studio Rabbit 2 (2026.2.2) or newer, or an IntelliJ build 262 or newer with the Android plugin.
+
 1. In Android Studio or IntelliJ IDEA, open **Settings > Plugins > Marketplace**, search for **ADB Menu**, and click **Install**.
 2. Or download the zip from the [JetBrains Marketplace page](https://plugins.jetbrains.com/plugin/28868-adb-menu) and pick **Settings > Plugins > Gear icon > Install Plugin from Disk**.
 
@@ -75,6 +77,15 @@ cd adb-menu
 Install the generated zip from `build/distributions/` via **Settings > Plugins > Gear icon > Install Plugin from Disk**.
 
 </details>
+
+## Reporting problems
+
+Both options open a prefilled GitHub issue in your browser. Nothing is uploaded until you submit it there.
+
+- **After a plugin error:** choose **Report to GitHub (ADB Menu)** in the IDE error dialog. The stack trace is redacted before it is added, with the IDE version and OS name. If the report is too long for a link, it is copied to your clipboard so you can paste it.
+- **Any time:** run **ADB Report Bug / Feedback** from Find Action. You choose whether to include the IDE version and OS name.
+
+These two options are in the source but not in the 1.7.6 release. Release notes are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Credits
 
