@@ -2,6 +2,13 @@
 
 ## [[Unreleased]]
 
+## [1.7.7] - 2026-12-17
+
+- Fix app uninstall on Android Studio Canary (use `pm` shell command and broad exception handling)
+- Align tool window and dialogs with JetBrains UI spacing and theme colours
+- Add opt-in redacted GitHub error reporting via AppKit `diagnostics-core`
+- Update plugin icon to adaptive keyline design and bump Kotlin JVM plugin to 2.5.0
+
 ## [1.7.6] - 2026-11-30
 
 - Upgrade Gradle, Kotlin, IntelliJ Platform Gradle Plugin and dependencies to latest
