@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="src/main/resources/META-INF/pluginIcon.svg" width="96" alt="ADB Menu icon" />
+<img src="docs/brand/logo-512.png" width="96" alt="ADB Menu icon" />
 
 # ADB Menu
 
