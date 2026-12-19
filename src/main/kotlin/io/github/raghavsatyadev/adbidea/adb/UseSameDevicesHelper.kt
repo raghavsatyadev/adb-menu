@@ -13,8 +13,10 @@ class UseSameDevicesHelper(
     fun getRememberedDevices(): List<IDevice> {
         val selectedDeviceSerials = projectPreferences.getSelectedDeviceSerials()
         val currentlyConnectedDevices = bridge.connectedDevices()
+        val previousSerials = previouslyConnectedDevices?.map { it.serialNumber }?.toSet() ?: return emptyList()
+        val currentSerials = currentlyConnectedDevices.map { it.serialNumber }.toSet()
 
-        if (currentlyConnectedDevices == previouslyConnectedDevices) {
+        if (currentSerials == previousSerials) {
             val rememberedDevices =
                 currentlyConnectedDevices.filter { selectedDeviceSerials.contains(it.serialNumber) }
             if (rememberedDevices.size == selectedDeviceSerials.size) {

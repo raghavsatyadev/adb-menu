@@ -36,5 +36,10 @@ object NotificationHelper {
     notification.notify(null)
   }
 
-  private fun escapeString(string: String) = string.replace("\n".toRegex(), "\n<br />")
+  private fun escapeString(string: String) =
+    string
+      .replace("&", "&amp;")
+      .replace("<", "&lt;")
+      .replace(">", "&gt;")
+      .replace("\n", "\n<br />")
 }

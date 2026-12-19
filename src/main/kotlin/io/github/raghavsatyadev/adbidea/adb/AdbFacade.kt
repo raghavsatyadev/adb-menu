@@ -13,7 +13,9 @@ import java.util.concurrent.Executors
 
 object AdbFacade {
   private val EXECUTOR =
-    Executors.newCachedThreadPool(ThreadFactoryBuilder().setNameFormat("AdbIdea-%d").build())
+    Executors.newCachedThreadPool(
+      ThreadFactoryBuilder().setNameFormat("AdbIdea-%d").setDaemon(true).build()
+    )
 
   fun uninstall(project: Project) = executeOnDevice(project, UninstallCommand())
 
@@ -46,9 +48,22 @@ object AdbFacade {
 
   /** Asks for the link once (not once per device), then fires it on every chosen device. */
   fun deepLink(project: Project) {
-    val dialog = DeepLinkDialog(project)
-    if (!dialog.showAndGet()) return
-    executeOnDevice(project, DeepLinkCommand(dialog.getOptions()))
+    if (AdbUtil.isGradleSyncInProgress(project)) {
+      NotificationHelper.error("Gradle sync is in progress")
+      return
+    }
+    val objectGraph = project.getService(ObjectGraph::class.java)
+    when (val result = objectGraph.deviceResultFetcher.fetch()) {
+      is SuccessfulDeviceResult -> {
+        val dialog = DeepLinkDialog(project)
+        if (!dialog.showAndGet()) return
+        val command = DeepLinkCommand(dialog.getOptions())
+        result.devices.forEach { device -> submitCommand(project, objectGraph, result, device, command) }
+      }
+      is DeviceResult.Cancelled -> Unit
+      is DeviceResult.DeviceNotFound,
+      null -> NotificationHelper.error("No device found")
+    }
   }
 
   fun enableWifi(project: Project) = executeOnDevice(project, ToggleSvcCommand(WIFI, true))
@@ -69,23 +84,37 @@ object AdbFacade {
     when (val result = objectGraph.deviceResultFetcher.fetch()) {
       is SuccessfulDeviceResult -> {
         result.devices.forEach { device ->
-          EXECUTOR.submit {
-            runnable.run(
-              CommandContext(
-                project = project,
-                device = device,
-                facet = result.facet,
-                packageName = result.packageName,
-                coroutineScope = objectGraph.projectScope,
-              )
-            )
-          }
+          submitCommand(project, objectGraph, result, device, runnable)
         }
       }
 
       is DeviceResult.Cancelled -> Unit
       is DeviceResult.DeviceNotFound,
       null -> NotificationHelper.error("No device found")
+    }
+  }
+
+  private fun submitCommand(
+    project: Project,
+    objectGraph: ObjectGraph,
+    result: SuccessfulDeviceResult,
+    device: com.android.ddmlib.IDevice,
+    runnable: Command,
+  ) {
+    EXECUTOR.submit {
+      try {
+        runnable.run(
+          CommandContext(
+            project = project,
+            device = device,
+            facet = result.facet,
+            packageName = result.packageName,
+            coroutineScope = objectGraph.projectScope,
+          )
+        )
+      } catch (t: Throwable) {
+        NotificationHelper.error(t.message ?: t.javaClass.simpleName)
+      }
     }
   }
 }

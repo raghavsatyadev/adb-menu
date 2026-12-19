@@ -87,7 +87,7 @@ class MyDeviceChooser(
   @Volatile private var myProcessSelectionFlag = true
 
   /** The current list of devices that is displayed in the table. */
-  private var myDisplayedDevices = EMPTY_DEVICE_ARRAY
+  @Volatile private var myDisplayedDevices = EMPTY_DEVICE_ARRAY
 
   /**
    * The current list of devices obtained from the debug bridge. This is updated in a background
