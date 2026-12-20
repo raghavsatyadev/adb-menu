@@ -2,6 +2,13 @@
 
 ## [[Unreleased]]
 
+## [1.7.8] - 2026-12-20
+
+- Escape notification HTML, check sync/devices before deep link dialog, use daemon executor with error reporting
+- Match remembered devices by serial set and mark displayed devices volatile
+- Update pluginIcon.svg and README logo to Nano Banana 3 Round 1
+- Run Gradle on JDK 21 to match the project toolchain
+
 ## [1.7.7] - 2026-12-17
 
 - Fix app uninstall on Android Studio Canary (use `pm` shell command and broad exception handling)
