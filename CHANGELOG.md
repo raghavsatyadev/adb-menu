@@ -2,6 +2,13 @@
 
 ## [[Unreleased]]
 
+- Confirm before Uninstall, Clear App Data (with "Don't ask again"), and disabling Wi-Fi on wireless ADB devices
+- Add "ADB Choose Device Again" action to forget remembered devices, and add missing commands to the Quick Operations popup
+- Report real adb failures for Clear Data, Uninstall, Deep Link, Wi-Fi/Mobile Data, and Grant/Revoke Permissions (with one summary per device)
+- Fix exact package matching, notification HTML escaping, device chooser selection/state refresh, offline/unauthorized device handling, and debugger attach on non-debuggable builds
+- Improve launcher activity resolution (multi-launcher and Android TV / Leanback apps) and allow Wi-Fi/Mobile Data toggles without an Android app module
+- Support Android Studio 2026.2.3 Stable and 2026.3.2 Canary 1 (minimum build 262.10968.63); upgrade Gradle wrapper to 9.9.4 and AppKit `diagnostics-core` to 0.2.21
+
 ## [1.7.8] - 2026-12-20
 
 - Escape notification HTML, check sync/devices before deep link dialog, use daemon executor with error reporting

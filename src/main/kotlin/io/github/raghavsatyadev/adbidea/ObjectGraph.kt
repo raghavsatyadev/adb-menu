@@ -21,8 +21,8 @@ class ObjectGraph(private val project: Project, coroutineScope: CoroutineScope) 
         ProjectPreferences(projectPreferenceAccessor)
     }
     val projectScope: CoroutineScope = coroutineScope
+    val useSameDevicesHelper by lazy { UseSameDevicesHelper(projectPreferences, bridge) }
 
-    private val useSameDevicesHelper by lazy { UseSameDevicesHelper(projectPreferences, bridge) }
     private val projectPreferenceAccessor by lazy {
         PreferenceAccessorImpl(PropertiesComponent.getInstance(project))
     }

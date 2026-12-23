@@ -29,7 +29,7 @@ Maintained fork of [pbreault/adb-idea](https://github.com/pbreault/adb-idea), up
 | **Deep links** | Open Deep Link (remembers last URL per project; supports current-app, new-task, and clear-task flags) |
 | **Device radios** | Enable / Disable Wi-Fi, Enable / Disable Mobile Data |
 
-Works with native Android / Compose Multiplatform projects, plus **Flutter** and **React Native** projects opened at their root folder (reads the application ID from `android/app`).
+Works with native Android / Compose Multiplatform projects, plus **Flutter** and **React Native** projects opened at their root folder (reads a literal `applicationId` from `android/app`; dynamic expressions and `applicationIdSuffix` are not evaluated).
 
 ## Three Ways to Run Any Command
 
@@ -85,7 +85,7 @@ Both options open a prefilled GitHub issue in your browser. Nothing is uploaded 
 - **After a plugin error:** choose **Report to GitHub (ADB Menu)** in the IDE error dialog. The stack trace is redacted before it is added, with the IDE version and OS name. If the report is too long for a link, it is copied to your clipboard so you can paste it.
 - **Any time:** run **ADB Report Bug / Feedback** from Find Action. You choose whether to include the IDE version and OS name.
 
-These two options are in the source but not in the 1.7.6 release. Release notes are in [CHANGELOG.md](CHANGELOG.md).
+Release notes are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Credits
 

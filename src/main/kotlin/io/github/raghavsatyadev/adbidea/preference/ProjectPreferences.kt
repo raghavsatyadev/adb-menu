@@ -7,7 +7,7 @@ private const val SELECTED_SERIALS_PROPERTY = "io.github.raghavsatyadev.adbidea.
 class ProjectPreferences(private val preferenceAccessor: PreferenceAccessor) {
 
   fun saveSelectedDeviceSerials(serials: List<String>) {
-    preferenceAccessor.saveString(SELECTED_SERIALS_PROPERTY, serials.joinToString(separator = " "))
+    preferenceAccessor.saveString(SELECTED_SERIALS_PROPERTY, serials.joinToString(separator = "\n"))
   }
 
   fun getSelectedDeviceSerials(): List<String> {
@@ -15,7 +15,7 @@ class ProjectPreferences(private val preferenceAccessor: PreferenceAccessor) {
       if (isEmpty()) {
         emptyList()
       } else {
-        split(" ")
+        split("\n")
       }
     }
   }

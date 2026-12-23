@@ -97,7 +97,8 @@ class MyDeviceChooser(
   private val myDetectedDevicesRef = AtomicReference(EMPTY_DEVICE_ARRAY)
   private val myPanel: JComponent
   private val myDeviceTable = JBTable()
-  private var mySelectedRows: IntArray? = null
+  private var myFinishedDevices: Array<IDevice>? = null
+  private var hasPopulatedOnce = false
   private var hadUserInteraction = false
   private var previouslySelectedSerials: Array<String>? = null
 
@@ -119,12 +120,6 @@ class MyDeviceChooser(
 
   fun init(selectedSerials: List<String>) {
     init(selectedSerials.toTypedArray())
-  }
-
-  private fun updatePreviouslySelectedSerials() {
-    if (previouslySelectedSerials != null && !hadUserInteraction) {
-      resetSelection(previouslySelectedSerials!!)
-    }
   }
 
   private val myUpdateRequest = Runnable {
@@ -189,32 +184,47 @@ class MyDeviceChooser(
       myDetectedDevicesRef.set(devices)
       ApplicationManager.getApplication()
         .invokeLater({ refreshTable() }, ModalityState.stateForComponent(myDeviceTable))
+    } else if (devices.isNotEmpty()) {
+      ApplicationManager.getApplication()
+        .invokeLater(
+          {
+            myDeviceTable.repaint()
+            fireSelectedDevicesChanged()
+          },
+          ModalityState.stateForComponent(myDeviceTable),
+        )
     }
   }
 
   private fun refreshTable() {
     val devices = myDetectedDevicesRef.get()
+    val previouslySelected = selectedDevices.map { it.serialNumber }.toSet()
     myDisplayedDevices = devices
-    val selectedDevices = selectedDevices
     val selectedRows = TIntArrayList()
     for (i in devices.indices) {
-      if (selectedDevices.contains(devices[i])) {
+      if (devices[i].serialNumber in previouslySelected) {
         selectedRows.add(i)
       }
     }
     myProcessSelectionFlag = false
     myDeviceTable.model = MyDeviceTableModel(devices)
-    if (selectedRows.size() == 0 && devices.isNotEmpty()) {
-      myDeviceTable.selectionModel.setSelectionInterval(0, 0)
-    }
-    for (selectedRow in selectedRows.toNativeArray()) {
-      if (selectedRow < devices.size) {
-        myDeviceTable.selectionModel.addSelectionInterval(selectedRow, selectedRow)
+    if (!hasPopulatedOnce && devices.isNotEmpty()) {
+      hasPopulatedOnce = true
+      if (!hadUserInteraction && previouslySelectedSerials != null) {
+        resetSelection(previouslySelectedSerials!!)
+      }
+      if (myDeviceTable.selectedRowCount == 0) {
+        myDeviceTable.selectionModel.setSelectionInterval(0, 0)
+      }
+    } else {
+      for (selectedRow in selectedRows.toNativeArray()) {
+        if (selectedRow < devices.size) {
+          myDeviceTable.selectionModel.addSelectionInterval(selectedRow, selectedRow)
+        }
       }
     }
     fireSelectedDevicesChanged()
     myProcessSelectionFlag = true
-    updatePreviouslySelectedSerials()
   }
 
   fun hasDevices(): Boolean {
@@ -229,19 +239,14 @@ class MyDeviceChooser(
 
   val selectedDevices: Array<IDevice>
     get() {
-      val rows = if (mySelectedRows != null) mySelectedRows!! else myDeviceTable.selectedRows
+      myFinishedDevices?.let { return it }
+      val model = myDeviceTable.model as? MyDeviceTableModel ?: return EMPTY_DEVICE_ARRAY
       val result = mutableListOf<IDevice>()
-      for (row in rows) {
+      for (row in myDeviceTable.selectedRows) {
         if (row >= 0) {
-          val serial = myDeviceTable.getValueAt(row, SERIAL_COLUMN_INDEX)
-          val bridge =
-            AndroidSdkUtils.getDebugBridge(myProject) ?: return EMPTY_DEVICE_ARRAY
-          val devices = getFilteredDevices(bridge)
-          for (device in devices) {
-            if (device.serialNumber == serial.toString()) {
-              result.add(device)
-              break
-            }
+          val modelRow = myDeviceTable.convertRowIndexToModel(row)
+          if (modelRow in model.myDevices.indices) {
+            result.add(model.myDevices[modelRow])
           }
         }
       }
@@ -262,7 +267,7 @@ class MyDeviceChooser(
   }
 
   fun finish() {
-    mySelectedRows = myDeviceTable.selectedRows
+    myFinishedDevices = selectedDevices
   }
 
   override fun dispose() {}

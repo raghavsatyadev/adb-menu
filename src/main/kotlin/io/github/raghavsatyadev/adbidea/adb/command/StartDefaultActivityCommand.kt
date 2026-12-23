@@ -1,14 +1,15 @@
 package io.github.raghavsatyadev.adbidea.adb.command
 
 import com.android.ddmlib.IDevice
-import com.android.ddmlib.IShellOutputReceiver
 import com.android.ddmlib.MultiLineReceiver
-import com.android.tools.idea.run.activity.ActivityLocator.ActivityLocatorException
 import com.google.common.base.Joiner
 import com.google.common.base.Strings
+import io.github.raghavsatyadev.adbidea.adb.AdbUtil
 import io.github.raghavsatyadev.adbidea.adb.ShellCommandsFactory.startComponent
+import io.github.raghavsatyadev.adbidea.adb.command.receiver.GenericReceiver
 import io.github.raghavsatyadev.adbidea.debugger.Debugger
 import io.github.raghavsatyadev.adbidea.ui.NotificationHelper.error
+import io.github.raghavsatyadev.adbidea.ui.NotificationHelper.escape
 import io.github.raghavsatyadev.adbidea.ui.NotificationHelper.info
 import java.util.concurrent.TimeUnit
 
@@ -16,73 +17,63 @@ class StartDefaultActivityCommand(private val withDebugger: Boolean) : Command {
   override fun run(context: CommandContext): Boolean =
     with(context) {
       try {
-        val component = device.resolveLauncherComponent(packageName, tvDevice = false)
+        val component = device.resolveLauncherComponent(packageName)
         if (component.isNullOrEmpty()) {
-          error("Start fail... " + "Activity not found")
+          error("Start fail... Activity not found", project)
           return false
         }
         val receiver = StartActivityReceiver()
-        val shellCommand = startComponent(component, withDebugger)
+        val shellCommand = startComponent(DeepLinkCommand.shellQuote(component), withDebugger)
         device.executeShellCommand(shellCommand, receiver, 15L, TimeUnit.SECONDS)
-        if (withDebugger) {
-          Debugger(project, device, packageName, coroutineScope).attach()
-        }
-        if (receiver.isSuccess) {
-          info(String.format("<b>%s</b> started on %s", packageName, device.name))
-          return true
-        } else {
+        if (!receiver.isSuccess) {
           error(
-            String.format(
-              "<b>%s</b> could not be started on %s. \n\n<b>ADB Output:</b> \n%s",
-              packageName,
-              device.name,
-              receiver.message,
-            )
+            "<b>${escape(packageName)}</b> could not be started on ${escape(device.name)}.<br/><br/><b>ADB Output:</b><br/>${escape(receiver.message)}",
+            project,
           )
+          return false
         }
+        if (withDebugger) {
+          if (!Debugger(project, device, packageName, coroutineScope).attach()) {
+            error(
+              "Debugger could not attach to <b>${escape(packageName)}</b> on ${escape(device.name)}. Is this a debuggable build?",
+              project,
+            )
+            return false
+          }
+        }
+        info("<b>${escape(packageName)}</b> started on ${escape(device.name)}", project)
+        return true
       } catch (e: Exception) {
-        error("Start fail... " + e.message)
+        error("Start fail... ${escape(AdbUtil.describeError(e))}", project)
       }
       return false
     }
 
-  @Throws(ActivityLocatorException::class)
-  private fun getDefaultActivityName(packageName: String, device: IDevice): String? {
-    return device.resolveLauncherComponent(packageName, tvDevice = false)
+  fun IDevice.resolveLauncherComponent(pkg: String): String? {
+    val categories =
+      listOf(
+        "android.intent.category.LAUNCHER",
+        "android.intent.category.LEANBACK_LAUNCHER",
+      )
+    val prefix = "$pkg/"
+    for (category in categories) {
+      val resolved = runPackageQuery("resolve-activity", category, pkg)
+        .firstOrNull { it.startsWith(prefix) }
+      if (resolved != null) return resolved
+
+      val queried = runPackageQuery("query-activities", category, pkg)
+        .filter { it.startsWith(prefix) }
+        .firstOrNull { !it.substringAfter('/').contains("leakcanary.", ignoreCase = true) }
+      if (queried != null) return queried
+    }
+    return null
   }
 
-  fun IDevice.resolveLauncherComponent(pkg: String, tvDevice: Boolean): String? {
-    val category =
-      if (tvDevice) "android.intent.category.LEANBACK_LAUNCHER"
-      else "android.intent.category.LAUNCHER"
-
-    val cmd =
-      """
-        cmd package resolve-activity \
-        -a android.intent.action.MAIN \
-        -c $category \
-        --brief $pkg
-    """
-        .trimIndent()
-
-    val out = StringBuilder()
-    executeShellCommand(
-      cmd,
-      object : IShellOutputReceiver {
-        override fun addOutput(data: ByteArray?, offset: Int, length: Int) {
-          data?.let { out.append(String(it)) }
-        }
-
-        override fun flush() {}
-
-        override fun isCancelled(): Boolean {
-          return false
-        }
-      },
-    )
-    // Typical output: "com.example/.MainActivity"
-    val line = out.lines().firstOrNull { it.contains('/') } ?: return null
-    return line.trim()
+  private fun IDevice.runPackageQuery(subcommand: String, category: String, pkg: String): List<String> {
+    val cmd = "cmd package $subcommand -a android.intent.action.MAIN -c $category --brief $pkg"
+    val receiver = GenericReceiver()
+    executeShellCommand(cmd, receiver, 15L, TimeUnit.SECONDS)
+    return receiver.adbOutputLines.map { it.trim() }.filter { it.isNotEmpty() }
   }
 
   class StartActivityReceiver : MultiLineReceiver() {
@@ -107,6 +98,10 @@ class StartDefaultActivityCommand(private val withDebugger: Boolean) : Command {
     }
 
     val isSuccess: Boolean
-      get() = currentLines.size in 1..2
+      get() =
+        currentLines.isNotEmpty() &&
+          currentLines.none { line ->
+            line != null && (line.trimStart().startsWith("Error") || line.contains("Exception"))
+          }
   }
 }

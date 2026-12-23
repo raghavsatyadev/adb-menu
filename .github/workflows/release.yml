@@ -16,15 +16,9 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
-    env:
-      PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
-      CERTIFICATE_CHAIN: ${{ secrets.CERTIFICATE_CHAIN }}
-      PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
-      PRIVATE_KEY_PASSWORD: ${{ secrets.PRIVATE_KEY_PASSWORD }}
-      GH_TOKEN: ${{ github.token }}
     steps:
       - name: Checkout Sources
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
@@ -42,7 +36,7 @@ jobs:
           echo "Releasing **$VERSION**" >> "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP/release-notes.md" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Tag the commit
+      - name: Create local tag
         env:
           VERSION: ${{ steps.changelog.outputs.version }}
         run: |
@@ -55,28 +49,36 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git tag "$VERSION"
-            git push origin "refs/tags/$VERSION"
           fi
 
       - name: Setup JDK 21
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 21
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
-      - name: Build plugin
+      - name: Build and test plugin
         env:
           VERSION: ${{ steps.changelog.outputs.version }}
         run: |
-          ./gradlew buildPlugin --no-configuration-cache
+          ./gradlew build --no-configuration-cache
           test -f "build/distributions/adb-menu-$VERSION.zip"
+
+      - name: Push tag
+        env:
+          VERSION: ${{ steps.changelog.outputs.version }}
+        run: |
+          if ! git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null 2>&1; then
+            git push origin "refs/tags/$VERSION"
+          fi
 
       - name: Create GitHub release
         env:
           VERSION: ${{ steps.changelog.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           ZIP="build/distributions/adb-menu-$VERSION.zip"
           if gh release view "$VERSION" >/dev/null 2>&1; then
@@ -86,9 +88,15 @@ jobs:
           fi
 
       - name: Publish to JetBrains Marketplace
-        if: ${{ inputs.publishToMarketplace && env.PUBLISH_TOKEN != '' }}
-        run: ./gradlew publishPlugin --no-configuration-cache
-
-      - name: Marketplace skipped
-        if: ${{ inputs.publishToMarketplace && env.PUBLISH_TOKEN == '' }}
-        run: echo "::warning::PUBLISH_TOKEN secret is not set, so the plugin was not published to the Marketplace."
+        if: ${{ inputs.publishToMarketplace }}
+        env:
+          PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
+          CERTIFICATE_CHAIN: ${{ secrets.CERTIFICATE_CHAIN }}
+          PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
+          PRIVATE_KEY_PASSWORD: ${{ secrets.PRIVATE_KEY_PASSWORD }}
+        run: |
+          if [ -z "$PUBLISH_TOKEN" ]; then
+            echo "::warning::PUBLISH_TOKEN secret is not set, so the plugin was not published to the Marketplace."
+          else
+            ./gradlew publishPlugin --no-configuration-cache
+          fi

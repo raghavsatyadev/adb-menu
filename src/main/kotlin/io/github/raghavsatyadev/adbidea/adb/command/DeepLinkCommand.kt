@@ -4,6 +4,7 @@ import com.intellij.openapi.progress.ProcessCanceledException
 import io.github.raghavsatyadev.adbidea.adb.AdbUtil
 import io.github.raghavsatyadev.adbidea.adb.command.receiver.GenericReceiver
 import io.github.raghavsatyadev.adbidea.ui.NotificationHelper
+import io.github.raghavsatyadev.adbidea.ui.NotificationHelper.escape
 import java.util.concurrent.TimeUnit
 
 /** How a deep link should be fired. Picked once in the dialog, then sent to every device. */
@@ -23,25 +24,33 @@ class DeepLinkCommand(private val options: DeepLinkOptions) : Command {
       try {
         if (options.restrictToApp && !AdbUtil.isAppInstalled(device, packageName)) {
           NotificationHelper.error(
-            String.format("<b>%s</b> is not installed on %s", packageName, device.name)
+            "<b>${escape(packageName)}</b> is not installed on ${escape(device.name)}",
+            project,
           )
           return false
         }
         val receiver = GenericReceiver()
         device.executeShellCommand(buildShellCommand(options, packageName), receiver, 15L, TimeUnit.SECONDS)
-        val failure = receiver.adbOutputLines.firstOrNull { it.startsWith("Error") }
+        val failure = receiver.failureLine()
         if (failure != null) {
           NotificationHelper.error(
-            String.format("Deep link failed on %s.<br/><b>ADB Output:</b> %s", device.name, failure)
+            "Deep link failed on ${escape(device.name)}.<br/><b>ADB Output:</b> ${escape(failure)}",
+            project,
           )
           return false
         }
-        NotificationHelper.info(String.format("Deep link sent on %s: %s", device.name, options.url))
+        NotificationHelper.info(
+          "Deep link sent on ${escape(device.name)}: ${escape(options.url)}",
+          project,
+        )
         return true
       } catch (e: ProcessCanceledException) {
         throw e
       } catch (e: Exception) {
-        NotificationHelper.error("Deep link failed... " + e.message)
+        NotificationHelper.error(
+          "Deep link failed... ${escape(AdbUtil.describeError(e))}",
+          project,
+        )
       }
       return false
     }
@@ -57,6 +66,6 @@ class DeepLinkCommand(private val options: DeepLinkOptions) : Command {
     }
 
     /** Single-quote for the device shell so `&`, `?`, `$` in the URL reach `am` untouched. */
-    fun shellQuote(value: String): String = "'" + value.replace("'", "'\\''") + "'"
+    fun shellQuote(value: String): String = AdbUtil.shellQuote(value)
   }
 }

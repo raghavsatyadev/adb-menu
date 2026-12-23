@@ -1,7 +1,9 @@
 package io.github.raghavsatyadev.adbidea.adb.command
 
+import io.github.raghavsatyadev.adbidea.adb.AdbUtil
 import io.github.raghavsatyadev.adbidea.adb.command.receiver.GenericReceiver
 import io.github.raghavsatyadev.adbidea.ui.NotificationHelper.error
+import io.github.raghavsatyadev.adbidea.ui.NotificationHelper.escape
 import io.github.raghavsatyadev.adbidea.ui.NotificationHelper.info
 import java.util.concurrent.TimeUnit
 
@@ -13,13 +15,25 @@ class UninstallCommand : Command {
         val receiver = GenericReceiver()
         device.executeShellCommand("pm uninstall $packageName", receiver, 60L, TimeUnit.SECONDS)
         if (receiver.adbOutputLines.any { it.trim().startsWith("Success") }) {
-          info(String.format("<b>%s</b> uninstalled on %s", packageName, device.name))
+          info("<b>${escape(packageName)}</b> uninstalled on ${escape(device.name)}", project)
           return true
+        } else if (!AdbUtil.isAppInstalled(device, packageName)) {
+          error("<b>${escape(packageName)}</b> is not installed on ${escape(device.name)}", project)
         } else {
-          error(String.format("<b>%s</b> is not installed on %s", packageName, device.name))
+          val failure =
+            receiver.failureLine()
+              ?: receiver.adbOutputLines
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .joinToString("\n")
+                .ifEmpty { "Unknown error" }
+          error(
+            "<b>${escape(packageName)}</b> could not be uninstalled on ${escape(device.name)}.<br/><b>ADB Output:</b> ${escape(failure)}",
+            project,
+          )
         }
       } catch (e1: Exception) {
-        error("Uninstall fail... " + e1.message)
+        error("Uninstall fail... ${escape(AdbUtil.describeError(e1))}", project)
       }
       return false
     }

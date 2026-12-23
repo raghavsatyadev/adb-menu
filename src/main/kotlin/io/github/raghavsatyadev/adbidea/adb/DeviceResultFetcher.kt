@@ -24,24 +24,53 @@ class DeviceResultFetcher(
   private val bridge: Bridge,
 ) {
 
-  fun fetch(): DeviceResult? {
-    val target = resolveTarget() ?: return DeviceResult.Cancelled
-    val (facet, packageName) = target
+  fun fetch(requiresApp: Boolean = true): DeviceResult? {
+    val (facet, packageName) =
+      if (requiresApp) {
+        resolveTarget() ?: return DeviceResult.Cancelled
+      } else {
+        null to ""
+      }
 
-    if (!bridge.isReady()) {
-      NotificationHelper.error("No platform configured")
+    if (!bridge.hasBridge()) {
+      NotificationHelper.error(
+        "adb was not found. Set the Android SDK in Settings &gt; Languages &amp; Frameworks &gt; Android SDK.",
+        project,
+      )
+      return DeviceResult.Cancelled
+    }
+
+    if (!bridge.isReady() || !bridge.hasInitialDeviceList()) {
+      NotificationHelper.error("adb is still starting. Try again in a moment.", project)
       return DeviceResult.Cancelled
     }
 
     val rememberedDevices = useSameDevicesHelper.getRememberedDevices()
-    if (rememberedDevices.isNotEmpty()) {
+    if (rememberedDevices.isNotEmpty() && rememberedDevices.all { it.isOnline }) {
       return SuccessfulDeviceResult(rememberedDevices, facet, packageName)
     }
 
-    val devices = bridge.connectedDevices()
+    val allDevices = bridge.connectedDevices()
+    val onlineDevices = allDevices.filter { it.isOnline }
     return when {
-      devices.size == 1 -> SuccessfulDeviceResult(devices, facet, packageName)
-      devices.size > 1 -> showDeviceChooserDialog(facet, packageName)
+      onlineDevices.size == 1 && rememberedDevices.isEmpty() ->
+        SuccessfulDeviceResult(onlineDevices, facet, packageName)
+      onlineDevices.isNotEmpty() -> showDeviceChooserDialog(facet, packageName)
+      allDevices.isNotEmpty() -> {
+        val details =
+          allDevices.joinToString("<br/>") { device ->
+            val name = NotificationHelper.escape(device.name)
+            when (device.state) {
+              IDevice.DeviceState.UNAUTHORIZED ->
+                "$name is unauthorized. Unlock it and accept the USB debugging prompt."
+              IDevice.DeviceState.OFFLINE -> "$name is offline. Reconnect it."
+              else ->
+                "$name is not ready (${NotificationHelper.escape(device.state?.name?.lowercase() ?: "unknown")})."
+            }
+          }
+        NotificationHelper.error(details, project)
+        DeviceResult.Cancelled
+      }
       else -> DeviceNotFound
     }
   }
@@ -56,12 +85,17 @@ class DeviceResultFetcher(
     val appFacets = appFacets(facets)
     if (appFacets.isNotEmpty()) {
       val facet = chooseFacet(appFacets) ?: return null
-      val packageName =
-        AndroidModel.get(facet)?.applicationId
-          ?: run {
-            NotificationHelper.error("No Android package found")
-            return null
+      val packageName = AndroidModel.get(facet)?.applicationId
+      if (packageName == null || packageName == AndroidModel.UNINITIALIZED_APPLICATION_ID) {
+        val message =
+          if (packageName == AndroidModel.UNINITIALIZED_APPLICATION_ID) {
+            "Sync the project with Gradle first."
+          } else {
+            "No Android package found"
           }
+        NotificationHelper.error(message, project)
+        return null
+      }
       return facet to packageName
     }
 
@@ -69,9 +103,15 @@ class DeviceResultFetcher(
       return null to it
     }
 
+    if (CrossPlatformAppResolver.hasUnreadableApplicationId(project)) {
+      NotificationHelper.error("Could not read applicationId from android/app", project)
+      return null
+    }
+
     NotificationHelper.error(
       "No Android app found. Open an Android app project, or a Flutter / React Native project " +
-        "with an <b>android/app</b> folder."
+        "with an <b>android/app</b> folder.",
+      project,
     )
     return null
   }
@@ -110,12 +150,12 @@ class DeviceResultFetcher(
 
     val selectedDevices = chooser.selectedDevices
 
-    if (chooser.useSameDevices()) {
-      useSameDevicesHelper.rememberDevices()
-    }
-
     if (selectedDevices.isEmpty()) {
       return DeviceResult.Cancelled
+    }
+
+    if (chooser.useSameDevices()) {
+      useSameDevicesHelper.rememberDevices()
     }
 
     return SuccessfulDeviceResult(selectedDevices.asList(), facet, packageName)

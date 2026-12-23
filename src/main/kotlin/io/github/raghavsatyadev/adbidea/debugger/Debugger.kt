@@ -11,9 +11,12 @@ import com.intellij.execution.process.ProcessHandler
 import com.intellij.execution.process.ProcessOutputTypes
 import com.intellij.openapi.project.Project
 import com.intellij.util.concurrency.AppExecutorUtil
+import io.github.raghavsatyadev.adbidea.adb.AdbUtil
 import io.github.raghavsatyadev.adbidea.compatibility.BackwardCompatibleGetter
 import io.github.raghavsatyadev.adbidea.on
+import io.github.raghavsatyadev.adbidea.ui.NotificationHelper
 import io.github.raghavsatyadev.adbidea.waitUntil
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.joor.Reflect.on
@@ -25,20 +28,25 @@ class Debugger(
   private val coroutineScope: CoroutineScope,
 ) {
 
-  fun attach() {
+  fun attach(): Boolean {
     var client: Client? = null
-    waitUntil {
+    val found = waitUntil {
       client = device.getClient(packageName)
       AndroidDebugger.EP_NAME.extensions.isNotEmpty() && client != null
+    }
+    val resolvedClient = device.getClient(packageName) ?: client
+    if (!found || resolvedClient == null) {
+      return false
     }
     for (androidDebugger in AndroidDebugger.EP_NAME.extensions) {
       if (androidDebugger.supportsProject(project)) {
         AppExecutorUtil.getAppExecutorService().execute {
-          closeOldSessionAndRun(androidDebugger, device.getClient(packageName) ?: client!!)
+          closeOldSessionAndRun(androidDebugger, device.getClient(packageName) ?: resolvedClient)
         }
-        break
+        return true
       }
     }
+    return false
   }
 
   private fun closeOldSessionAndRun(
@@ -48,12 +56,21 @@ class Debugger(
     terminateRunSessions(client)
 
     coroutineScope.launch {
-      DebugSessionStarter.attachDebuggerToClientAndShowTab(
-        project,
-        client,
-        androidDebugger,
-        androidDebugger.createState(),
-      )
+      try {
+        DebugSessionStarter.attachDebuggerToClientAndShowTab(
+          project,
+          client,
+          androidDebugger,
+          androidDebugger.createState(),
+        )
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Throwable) {
+        NotificationHelper.error(
+          "Debugger could not attach to <b>${NotificationHelper.escape(packageName)}</b> on ${NotificationHelper.escape(device.name)}: ${NotificationHelper.escape(AdbUtil.describeError(e))}",
+          project,
+        )
+      }
     }
   }
 

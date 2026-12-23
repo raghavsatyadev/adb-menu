@@ -1,6 +1,7 @@
 import org.jetbrains.changelog.Changelog
 import org.jetbrains.changelog.Changelog.OutputType.HTML
 import org.jetbrains.changelog.Changelog.OutputType.MARKDOWN
+import org.jetbrains.intellij.platform.gradle.IntelliJPlatformType
 
 plugins {
     // Must match the Kotlin version bundled with the IDE
@@ -12,7 +13,7 @@ plugins {
     id("org.jetbrains.intellij.platform") version "2.20.1"
 
     // https://github.com/ajoberstar/reckon
-    id("org.ajoberstar.reckon") version "2.0.0"
+    id("org.ajoberstar.reckon") version "2.1.0"
 
     // https://github.com/b3er/gradle-local-properties-plugin
     id("com.github.b3er.local.properties") version "1.1"
@@ -37,8 +38,14 @@ intellijPlatform {
         name = "ADB Menu"
         group = "io.github.raghavsatyadev"
         changeNotes.set(provider { recentChanges(HTML) })
-        ideaVersion.sinceBuild.set(project.property("canaryIntelliJMinSupport").toString())
+        ideaVersion.sinceBuild.set(project.property("pluginSinceBuild").toString())
         ideaVersion.untilBuild.set(provider { null })
+    }
+    pluginVerification {
+        ides {
+            create(IntelliJPlatformType.AndroidStudio, property("stableIdeVersion").toString())
+            create(IntelliJPlatformType.AndroidStudio, property("canaryIdeVersion").toString())
+        }
     }
     buildSearchableOptions.set(false)
     instrumentCode = false
@@ -139,13 +146,13 @@ dependencies {
     implementation("org.jooq:joor:0.9.17")
     // Pure-JVM log redaction + GitHub issue URL builder. The IDE already ships kotlin-stdlib and
     // kotlinx-coroutines, so bundling our own copies would clash with the platform classloader.
-    implementation("com.github.raghavsatyadev.AppKit:diagnostics-core:0.1.0") {
+    implementation("com.github.raghavsatyadev.AppKit:diagnostics-core:0.2.21") {
         exclude(group = "org.jetbrains.kotlin")
         exclude(group = "org.jetbrains.kotlinx")
     }
 
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.mockito:mockito-core:5.24.0")
+    testImplementation("org.mockito:mockito-core:5.25.0")
     testImplementation("com.google.truth:truth:1.4.5")
 }
 

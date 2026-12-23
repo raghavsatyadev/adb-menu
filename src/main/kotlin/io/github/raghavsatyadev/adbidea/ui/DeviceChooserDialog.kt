@@ -66,7 +66,8 @@ class DeviceChooserDialog(private val myProject: Project, facet: AndroidFacet?) 
     }
 
     private fun updateOkButton() {
-        okAction.isEnabled = selectedDevices.isNotEmpty()
+        val devices = selectedDevices
+        okAction.isEnabled = devices.isNotEmpty() && devices.all { it.isOnline }
     }
 
     override fun getPreferredFocusedComponent(): JComponent? {

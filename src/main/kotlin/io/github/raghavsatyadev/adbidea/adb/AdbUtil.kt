@@ -20,21 +20,28 @@ object AdbUtil {
   )
   fun isAppInstalled(device: IDevice, packageName: String): Boolean {
     val receiver = GenericReceiver()
-    // "pm list packages com.my.package" will return one line per package installed that corresponds
-    // to this package.
-    // if this list is empty, we know for sure that the app is not installed
+    // "pm list packages com.my.package" returns one line per matching package ("package:<id>").
     device.executeShellCommand("pm list packages $packageName", receiver, 15L, TimeUnit.SECONDS)
-    // TODO make sure that it is the exact package name and not a subset.
-    // e.g. if our app is called com.example but there is another app called
-    // com.example.another.app, it will match and return a false positive
-    return receiver.adbOutputLines.isNotEmpty()
+    return receiver.adbOutputLines.any { it.trim() == "package:$packageName" }
+  }
+
+  /** Single-quote for the device shell so metacharacters reach the target command untouched. */
+  fun shellQuote(value: String): String = "'" + value.replace("'", "'\\''") + "'"
+
+  fun describeError(e: Throwable): String {
+    val message = e.message?.trim()
+    if (!message.isNullOrEmpty()) return message
+    if (e is ShellCommandUnresponsiveException || e is TimeoutException) {
+      return "The device did not answer in time"
+    }
+    return e.javaClass.simpleName
   }
 
   fun isGradleSyncInProgress(project: Project): Boolean {
     return try {
       GradleSyncState.getInstance(project).isSyncInProgress
     } catch (t: Throwable) {
-      info("Couldn't determine if a gradle sync is in progress")
+      info("Couldn't determine if a gradle sync is in progress", project)
       false
     }
   }

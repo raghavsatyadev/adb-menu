@@ -3,6 +3,7 @@ package io.github.raghavsatyadev.adbidea.adb.command
 import io.github.raghavsatyadev.adbidea.adb.AdbUtil
 import io.github.raghavsatyadev.adbidea.adb.command.receiver.GenericReceiver
 import io.github.raghavsatyadev.adbidea.ui.NotificationHelper
+import io.github.raghavsatyadev.adbidea.ui.NotificationHelper.escape
 import java.util.concurrent.TimeUnit
 
 class ClearDataCommand : Command {
@@ -10,23 +11,42 @@ class ClearDataCommand : Command {
     with(context) {
       try {
         if (AdbUtil.isAppInstalled(device, packageName)) {
+          val receiver = GenericReceiver()
           device.executeShellCommand(
             "pm clear $packageName",
-            GenericReceiver(),
+            receiver,
             15L,
             TimeUnit.SECONDS,
           )
-          NotificationHelper.info(
-            String.format("<b>%s</b> cleared data for app on %s", packageName, device.name)
-          )
-          return true
+          if (receiver.adbOutputLines.any { it.trim() == "Success" }) {
+            NotificationHelper.info(
+              "<b>${escape(packageName)}</b> cleared data for app on ${escape(device.name)}",
+              project,
+            )
+            return true
+          } else {
+            val output =
+              receiver.adbOutputLines
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .joinToString("\n")
+                .ifEmpty { "Unknown error" }
+            NotificationHelper.error(
+              "Clearing data for <b>${escape(packageName)}</b> failed on ${escape(device.name)}.<br/><b>ADB Output:</b> ${escape(output)}",
+              project,
+            )
+          }
         } else {
           NotificationHelper.error(
-            String.format("<b>%s</b> is not installed on %s", packageName, device.name)
+            "<b>${escape(packageName)}</b> is not installed on ${escape(device.name)}",
+            project,
           )
         }
       } catch (e1: Exception) {
-        NotificationHelper.error("Clear data failed... " + e1.message)
+        NotificationHelper.error(
+          "Clear data failed... ${escape(AdbUtil.describeError(e1))}",
+          project,
+        )
       }
       return false
     }

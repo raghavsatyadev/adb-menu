@@ -40,7 +40,7 @@
         <ul>
             <li>Through the "ADB Menu" tool window</li>
             <li>Through the Tools->Android->ADB Menu</li>
-            <li>By searching for "ADB" in "Find Actions" (osx: Cmd+Shift+A, windows/linux: Ctrl+Alt+Shift+A)</li>
+            <li>By searching for "ADB" in "Find Actions" (osx: Cmd+Shift+A, windows/linux: Ctrl+Shift+A)</li>
         </ul>
         ]]></description>
 
@@ -139,6 +139,11 @@
                     text="ADB Disable Mobile Data"/>
 
             <separator/>
+
+            <action class="io.github.raghavsatyadev.adbidea.action.ForgetDevicesAction"
+                    description="Forget remembered devices and ask again on the next command"
+                    id="io.github.raghavsatyadev.adbidea.action.ForgetDevicesAction"
+                    text="ADB Choose Device Again"/>
 
             <action class="io.github.raghavsatyadev.adbidea.action.ReportBugAction"
                     description="Report a bug or send feedback for ADB Menu on GitHub"

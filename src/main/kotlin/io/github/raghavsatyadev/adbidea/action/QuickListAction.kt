@@ -26,6 +26,16 @@ class QuickListAction : QuickSwitchSchemeAction(), DumbAware {
     addAction("io.github.raghavsatyadev.adbidea.action.StartWithDebuggerAction", group)
     addAction("io.github.raghavsatyadev.adbidea.action.RestartWithDebuggerAction", group)
     addAction("io.github.raghavsatyadev.adbidea.action.DeepLinkAction", group)
+    addAction("io.github.raghavsatyadev.adbidea.action.GrantPermissionsAction", group)
+    addAction("io.github.raghavsatyadev.adbidea.action.RevokePermissionsAndRestartAction", group)
+    addAction("io.github.raghavsatyadev.adbidea.action.ClearDataAndRestartWithDebuggerAction", group)
+    group.addSeparator()
+    addAction("io.github.raghavsatyadev.adbidea.action.EnableWifiAction", group)
+    addAction("io.github.raghavsatyadev.adbidea.action.DisableWifiAction", group)
+    addAction("io.github.raghavsatyadev.adbidea.action.EnableMobileAction", group)
+    addAction("io.github.raghavsatyadev.adbidea.action.DisableMobileAction", group)
+    group.addSeparator()
+    addAction("io.github.raghavsatyadev.adbidea.action.ForgetDevicesAction", group)
   }
 
   private fun addAction(actionId: String, toGroup: DefaultActionGroup) {

@@ -6,6 +6,7 @@ import com.intellij.openapi.components.Service
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.extensions.PluginId
 import com.intellij.util.text.SemVer
+import io.github.raghavsatyadev.adbidea.adb.AdbUtil
 import io.github.raghavsatyadev.adbidea.preference.ApplicationPreferences
 import io.github.raghavsatyadev.adbidea.preference.accessor.PreferenceAccessorImpl
 import io.github.raghavsatyadev.adbidea.ui.NotificationHelper
@@ -33,7 +34,9 @@ class Application {
         logger.error("Plugin version is null for plugin ID: $pluginId")
       }
     } catch (e: Exception) {
-      NotificationHelper.error("Couldn't initialize ADB Menu: ${e.message}")
+      NotificationHelper.error(
+        "Couldn't initialize ADB Menu: ${NotificationHelper.escape(AdbUtil.describeError(e))}"
+      )
     }
   }
 }
