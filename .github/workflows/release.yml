@@ -64,7 +64,7 @@ jobs:
         env:
           VERSION: ${{ steps.changelog.outputs.version }}
         run: |
-          ./gradlew build --no-configuration-cache
+          ./gradlew build buildPlugin --no-configuration-cache
           test -f "build/distributions/adb-menu-$VERSION.zip"
 
       - name: Push tag
