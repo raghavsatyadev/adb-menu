@@ -10,7 +10,7 @@ Maintained fork of [pbreault/adb-idea](https://github.com/pbreault/adb-idea), up
 
 [![JetBrains Marketplace](https://img.shields.io/jetbrains/plugin/v/28868-adb-menu?style=flat-square&label=Marketplace&color=1b6b46)](https://plugins.jetbrains.com/plugin/28868-adb-menu)
 [![Downloads](https://img.shields.io/jetbrains/plugin/d/28868-adb-menu?style=flat-square&color=3b4cca)](https://plugins.jetbrains.com/plugin/28868-adb-menu)
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-d97706?style=flat-square)](LICENSE.txt)
+[![License: MIT](https://img.shields.io/badge/License-MIT-d97706?style=flat-square)](LICENSE.txt)
 
 [Install from JetBrains Marketplace](https://plugins.jetbrains.com/plugin/28868-adb-menu)
 
@@ -101,4 +101,6 @@ My apps and tools are free and open source. If one saves you time, you can suppo
 
 ## License
 
-Licensed under the [Apache License 2.0](LICENSE.txt).
+[MIT](LICENSE.txt). ADB Menu is a fork of ADB Idea by Philippe Breault and contributors, who keep their copyright.
+
+One file, `MyDeviceChooser.kt`, comes from JetBrains and stays under the [Apache License 2.0](LICENSES/Apache-2.0.txt).
