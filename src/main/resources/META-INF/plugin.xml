@@ -27,10 +27,14 @@
             <li>ADB Clear App Data and Restart</li>
             <li>ADB Start App With Debugger</li>
             <li>ADB Restart App With Debugger</li>
-            <li>ADB Grant/Revoke Permissions</li>
-            <li>ADB Enable/Disable Wi-Fi</li>
-            <li>ADB Enable/Disable Mobile Data</li>
+            <li>ADB Clear App Data and Restart App With Debugger</li>
+            <li>ADB Grant / Revoke Permissions</li>
+            <li>ADB Revoke Permissions and Restart</li>
+            <li>ADB Enable / Disable Wi-Fi</li>
+            <li>ADB Enable / Disable Mobile Data</li>
             <li>Open Deep Link (with new-task / clear-task options)</li>
+            <li>ADB Choose Device Again</li>
+            <li>ADB Report Bug / Feedback</li>
         </ul>
         Works with Android projects and with Flutter / React Native projects opened at their root
         (the app id is read from <code>android/app</code>).
@@ -39,7 +43,7 @@
         There are three ways to invoke a command:
         <ul>
             <li>Through the "ADB Menu" tool window</li>
-            <li>Through the Tools->Android->ADB Menu</li>
+            <li>Through Tools -> Android -> ADB Menu</li>
             <li>By searching for "ADB" in "Find Actions" (osx: Cmd+Shift+A, windows/linux: Ctrl+Shift+A)</li>
         </ul>
         ]]></description>
