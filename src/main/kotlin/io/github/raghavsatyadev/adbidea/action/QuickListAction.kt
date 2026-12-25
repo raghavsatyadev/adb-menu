@@ -7,6 +7,7 @@ import com.intellij.openapi.actionSystem.DataContext
 import com.intellij.openapi.actionSystem.DefaultActionGroup
 import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.ui.popup.JBPopupFactory
 
 class QuickListAction : QuickSwitchSchemeAction(), DumbAware {
   override fun fillActions(project: Project?, group: DefaultActionGroup, dataContext: DataContext) {
@@ -44,6 +45,9 @@ class QuickListAction : QuickSwitchSchemeAction(), DumbAware {
   }
 
   override fun isEnabled() = true
+
+  override fun getAidMethod(): JBPopupFactory.ActionSelectionAid =
+    JBPopupFactory.ActionSelectionAid.ALPHA_NUMBERING
 
   override fun getPopupTitle(e: AnActionEvent) = "ADB Operations Popup"
 }
