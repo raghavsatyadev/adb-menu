@@ -51,7 +51,7 @@ Requires Android Studio 2026.2.3 Stable or newer, or an IntelliJ IDEA build `262
 ## Three Ways to Run Any Command
 
 1. **ADB Menu Tool Window:** Open the **ADB Menu** tab on the right sidebar for 19 single-click buttons.
-2. **Quick Operations Popup:** Press `Ctrl+Alt+Shift+A` on Windows/Linux or `Ctrl+Shift+A` on macOS. The popup lists 18 actions; keys `1`-`9`, `0`, and `A`-`H` are assigned to all 18 items.
+2. **Quick Operations Popup:** Press `Ctrl+Alt+Shift+Q` on Windows/Linux or `Ctrl+Shift+A` on macOS. The popup lists 18 actions; keys `1`-`9`, `0`, and `A`-`H` are assigned to all 18 items.
 3. **Find Action or Menu:** Search `"ADB"` in **Find Action** (`Ctrl+Shift+A` / `Cmd+Shift+A`), or open **Tools > Android > ADB Menu**.
 
 <p align="center">

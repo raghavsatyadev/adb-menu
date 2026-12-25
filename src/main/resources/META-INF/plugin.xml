@@ -59,7 +59,7 @@
                     text="ADB Operations Popup...">
                 <keyboard-shortcut first-keystroke="shift ctrl A" keymap="Mac OS X"/>
                 <keyboard-shortcut first-keystroke="shift ctrl A" keymap="Mac OS X 10.5+"/>
-                <keyboard-shortcut first-keystroke="shift ctrl alt A" keymap="$default"/>
+                <keyboard-shortcut first-keystroke="shift ctrl alt Q" keymap="$default"/>
             </action>
             <separator/>
 
