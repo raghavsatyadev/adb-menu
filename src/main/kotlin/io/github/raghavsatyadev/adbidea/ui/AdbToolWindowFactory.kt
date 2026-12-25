@@ -14,8 +14,12 @@ import com.intellij.ui.components.JBScrollPane
 import com.intellij.util.ui.JBUI
 import io.github.raghavsatyadev.adbidea.ObjectGraph
 import io.github.raghavsatyadev.adbidea.action.ForgetDevicesAction
+import java.awt.BasicStroke
 import java.awt.Component
 import java.awt.Dimension
+import java.awt.Graphics
+import java.awt.Graphics2D
+import java.awt.RenderingHints
 import javax.swing.Box
 import javax.swing.BoxLayout
 import javax.swing.JButton
@@ -63,11 +67,11 @@ class AdbToolWindowFactory : ToolWindowFactory, DumbAware {
     toolWindow.contentManager.addContent(content)
   }
 
-  /** Children of the `AdbMenu` group, without the popup launcher and with no leading separator. */
+  /** Children of the `AdbMenu` group, resolved from stubs, without the popup launcher or edge separators. */
   private fun menuActions(): List<AnAction> {
     val manager = ActionManager.getInstance()
     val group = manager.getAction(MENU_GROUP_ID) as? DefaultActionGroup ?: return emptyList()
-    return group.getChildActionsOrStubs()
+    return group.getChildren(manager)
       .filter { manager.getId(it) != QUICK_LIST_ID }
       .dropWhile { it is Separator }
       .dropLastWhile { it is Separator }
@@ -75,19 +79,57 @@ class AdbToolWindowFactory : ToolWindowFactory, DumbAware {
 
   private fun actionButton(action: AnAction): JButton {
     val presentation = action.templatePresentation
-    return JButton(presentation.text, presentation.icon).apply {
+    return FlatActionButton(presentation.text, presentation.icon).apply {
       toolTipText = presentation.description
       horizontalAlignment = SwingConstants.LEFT
       iconTextGap = JBUI.scale(8)
       alignmentX = Component.LEFT_ALIGNMENT
-      putClientProperty("JButton.buttonType", "borderless")
-      margin = JBUI.insets(6, 10)
-      isFocusPainted = true
+      isBorderPainted = false
+      isContentAreaFilled = false
+      isOpaque = false
+      isFocusPainted = false
+      isRolloverEnabled = true
+      border = JBUI.Borders.empty(6, 10)
       maximumSize = Dimension(Int.MAX_VALUE, JBUI.scale(34))
       addActionListener {
         ActionManager.getInstance()
           .tryToExecute(action, null, this, ActionPlaces.TOOLWINDOW_CONTENT, true)
       }
+    }
+  }
+
+  /** Borderless button with theme-matched hover, press, and focus feedback in New UI / Islands themes. */
+  private class FlatActionButton(text: String?, icon: javax.swing.Icon?) : JButton(text, icon) {
+    override fun paintComponent(g: Graphics) {
+      val bg =
+        when {
+          !isEnabled -> null
+          model.isArmed && model.isPressed -> JBUI.CurrentTheme.ActionButton.pressedBackground()
+          model.isRollover -> JBUI.CurrentTheme.ActionButton.hoverBackground()
+          else -> null
+        }
+      val showFocus = isEnabled && isFocusOwner
+      if (bg != null || showFocus) {
+        val g2 = g.create() as Graphics2D
+        try {
+          g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+          val arc = JBUI.scale(6)
+          if (bg != null) {
+            g2.color = bg
+            g2.fillRoundRect(0, 0, width, height, arc, arc)
+          }
+          if (showFocus) {
+            val strokeWidth = JBUI.scale(1).toFloat().coerceAtLeast(1f)
+            g2.color = JBUI.CurrentTheme.Focus.focusColor()
+            g2.stroke = BasicStroke(strokeWidth)
+            val inset = (strokeWidth / 2f).toInt() + 1
+            g2.drawRoundRect(inset, inset, width - inset * 2 - 1, height - inset * 2 - 1, arc, arc)
+          }
+        } finally {
+          g2.dispose()
+        }
+      }
+      super.paintComponent(g)
     }
   }
 
