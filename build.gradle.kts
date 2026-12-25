@@ -146,7 +146,7 @@ dependencies {
     implementation("org.jooq:joor:0.9.17")
     // Pure-JVM log redaction + GitHub issue URL builder. The IDE already ships kotlin-stdlib and
     // kotlinx-coroutines, so bundling our own copies would clash with the platform classloader.
-    implementation("com.github.raghavsatyadev.AppKit:diagnostics-core:0.2.21") {
+    implementation("com.github.raghavsatyadev.AppKit:diagnostics-core:0.2.27") {
         exclude(group = "org.jetbrains.kotlin")
         exclude(group = "org.jetbrains.kotlinx")
     }
