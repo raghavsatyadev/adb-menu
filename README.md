@@ -110,6 +110,11 @@ Both options open a prefilled GitHub issue in your browser. Nothing is uploaded 
 
 Release notes are in [CHANGELOG.md](CHANGELOG.md).
 
+## Related Projects
+
+- [AndroidWorld](https://github.com/raghavsatyadev/AndroidWorld): standalone desktop Android device manager and local MCP server for AI agents, for workflows outside IntelliJ IDEA and Android Studio.
+- [WardenPlus](https://github.com/raghavsatyadev/WardenPlus): Android app that temporarily turns off USB and wireless debugging when banking or UPI apps open.
+
 ## Credits
 
 Original plugin created by [Philippe Breault](https://github.com/pbreault/adb-idea).
