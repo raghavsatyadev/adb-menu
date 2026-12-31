@@ -2,6 +2,13 @@
 
 ## [[Unreleased]]
 
+## [1.7.10] - 2026-12-31
+
+- Move Quick Operations popup shortcut to `Ctrl+Alt+Shift+Q` to avoid Android Studio conflicts
+- Enable alpha-numeric mnemonics for all Quick Operations popup items
+- Bump AppKit `diagnostics-core` from 0.2.21 to 0.2.27
+- Update plugin description, README screenshots, and remove unused `DeviceChooserDialog.form`
+
 ## [1.7.9] - 2026-12-24
 
 - Confirm before Uninstall, Clear App Data (with "Don't ask again"), and disabling Wi-Fi on wireless ADB devices
