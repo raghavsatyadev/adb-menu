@@ -9,6 +9,7 @@ import com.android.tools.idea.execution.common.processhandler.AndroidProcessHand
 import com.intellij.execution.ExecutionManager
 import com.intellij.execution.process.ProcessHandler
 import com.intellij.execution.process.ProcessOutputTypes
+import com.intellij.openapi.diagnostic.ControlFlowException
 import com.intellij.openapi.project.Project
 import com.intellij.util.concurrency.AppExecutorUtil
 import io.github.raghavsatyadev.adbidea.adb.AdbUtil
@@ -66,6 +67,7 @@ class Debugger(
       } catch (e: CancellationException) {
         throw e
       } catch (e: Throwable) {
+        if (e is ControlFlowException) throw e
         NotificationHelper.error(
           "Debugger could not attach to <b>${NotificationHelper.escape(packageName)}</b> on ${NotificationHelper.escape(device.name)}: ${NotificationHelper.escape(AdbUtil.describeError(e))}",
           project,

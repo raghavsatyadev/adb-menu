@@ -1,5 +1,7 @@
 package io.github.raghavsatyadev.adbidea.adb.command
 
+import com.intellij.openapi.diagnostic.ControlFlowException
+import com.intellij.openapi.progress.ProcessCanceledException
 import io.github.raghavsatyadev.adbidea.adb.AdbUtil
 import io.github.raghavsatyadev.adbidea.adb.command.receiver.GenericReceiver
 import io.github.raghavsatyadev.adbidea.ui.NotificationHelper
@@ -13,7 +15,7 @@ class ClearDataCommand : Command {
         if (AdbUtil.isAppInstalled(device, packageName)) {
           val receiver = GenericReceiver()
           device.executeShellCommand(
-            "pm clear $packageName",
+            "pm clear ${AdbUtil.shellQuote(packageName)}",
             receiver,
             15L,
             TimeUnit.SECONDS,
@@ -42,7 +44,10 @@ class ClearDataCommand : Command {
             project,
           )
         }
+      } catch (e: ProcessCanceledException) {
+        throw e
       } catch (e1: Exception) {
+        if (e1 is ControlFlowException) throw e1
         NotificationHelper.error(
           "Clear data failed... ${escape(AdbUtil.describeError(e1))}",
           project,

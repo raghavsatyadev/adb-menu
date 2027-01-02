@@ -20,6 +20,7 @@ import com.android.ddmlib.IDevice
 import com.android.ddmlib.IDevice.HardwareFeature
 import com.android.sdklib.AndroidVersion
 import com.android.sdklib.IAndroidTarget
+import com.android.sdklib.devices.Abi
 import com.android.tools.idea.model.AndroidModel
 import com.android.tools.idea.model.StudioAndroidModuleInfo
 import com.android.tools.idea.run.AndroidDevice
@@ -30,9 +31,11 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ModalityState
+import com.intellij.openapi.application.ReadAction
+import com.intellij.openapi.diagnostic.ControlFlowException
+import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Condition
 import com.intellij.openapi.util.text.StringUtil
-import com.intellij.openapi.project.Project
 import com.intellij.ui.ColoredTableCellRenderer
 import com.intellij.ui.DoubleClickListener
 import com.intellij.ui.ScrollPaneFactory
@@ -42,7 +45,6 @@ import com.intellij.util.Alarm
 import com.intellij.util.containers.ContainerUtil
 import gnu.trove.TIntArrayList
 import io.github.raghavsatyadev.adbidea.compatibility.BackwardCompatibleGetter
-import org.jetbrains.android.dom.manifest.UsesFeature
 import org.jetbrains.android.facet.AndroidFacet
 import org.jetbrains.android.sdk.AndroidSdkUtils
 import org.jetbrains.android.sdk.getInstance
@@ -72,17 +74,33 @@ class MyDeviceChooser(
   /** Null for projects without an Android facet (Flutter, React Native): compatibility is unknown. */
   private val myFacet: AndroidFacet?,
   private val myFilter: Condition<IDevice>?,
+  initialBridge: AndroidDebugBridge? = null,
 ) : Disposable {
   private val myListeners = ContainerUtil.createLockFreeCopyOnWriteList<DeviceChooserListener>()
   private val myRefreshingAlarm: Alarm
-  private val myBridge: AndroidDebugBridge?
-  private val myMinSdkVersion: ListenableFuture<AndroidVersion>? =
-    myFacet?.let { StudioAndroidModuleInfo.getInstance(it).runtimeMinSdkVersion }
+  @Volatile private var myBridge: AndroidDebugBridge? = initialBridge
+  private data class FacetRunInfo(
+    val minSdkVersion: ListenableFuture<AndroidVersion>?,
+    val projectTarget: IAndroidTarget?,
+    val supportedAbis: Set<Abi>,
+  )
 
-  private val myProjectTarget: IAndroidTarget? = myFacet?.let { getInstance(it.module)?.target }
+  private val myFacetRunInfo: FacetRunInfo by lazy {
+    val facet = myFacet ?: return@lazy FacetRunInfo(null, null, emptySet())
+    ReadAction.compute<FacetRunInfo, RuntimeException> {
+      if (myProject.isDisposed || facet.isDisposed) {
+        FacetRunInfo(null, null, emptySet())
+      } else {
+        FacetRunInfo(
+          minSdkVersion = StudioAndroidModuleInfo.getInstance(facet).runtimeMinSdkVersion,
+          projectTarget = getInstance(facet.module)?.target,
+          supportedAbis = AndroidModel.get(facet)?.supportedAbis ?: emptySet(),
+        )
+      }
+    }
+  }
 
-  private val androidModuleModel = myFacet?.let { AndroidModel.get(it) }
-  private val mySupportedAbis = androidModuleModel?.supportedAbis ?: Collections.emptySet()
+  @Volatile private var myRowSnapshots: Map<String, DeviceRowSnapshot> = emptyMap()
 
   @Volatile private var myProcessSelectionFlag = true
 
@@ -114,8 +132,7 @@ class MyDeviceChooser(
 
   fun init(selectedSerials: Array<String>?) {
     previouslySelectedSerials = selectedSerials
-    updateTable()
-    addUpdatingRequest()
+    scheduleUpdate(0)
   }
 
   fun init(selectedSerials: List<String>) {
@@ -127,12 +144,14 @@ class MyDeviceChooser(
     addUpdatingRequest()
   }
 
-  private fun addUpdatingRequest() {
+  private fun addUpdatingRequest() = scheduleUpdate(REFRESH_INTERVAL_MS)
+
+  private fun scheduleUpdate(delayMs: Int) {
     if (myRefreshingAlarm.isDisposed) {
       return
     }
     myRefreshingAlarm.cancelAllRequests()
-    myRefreshingAlarm.addRequest(myUpdateRequest, REFRESH_INTERVAL_MS)
+    myRefreshingAlarm.addRequest(myUpdateRequest, delayMs)
   }
 
   private fun resetSelection(selectedSerials: Array<String>) {
@@ -158,40 +177,44 @@ class MyDeviceChooser(
   }
 
   fun updateTable() {
-    val devices = myBridge?.let { getFilteredDevices(it) } ?: EMPTY_DEVICE_ARRAY
-    if (devices.size > 1) { // sort by API level
-      Arrays.sort(
-        devices,
-        object : Comparator<IDevice> {
-          override fun compare(device1: IDevice, device2: IDevice): Int {
-            val apiLevel1 = safeGetApiLevel(device1)
-            val apiLevel2 = safeGetApiLevel(device2)
-            return apiLevel2 - apiLevel1
-          }
-
-          private fun safeGetApiLevel(device: IDevice): Int {
-            return try {
-              val s = device.getProperty(IDevice.PROP_BUILD_API_LEVEL)
-              if (StringUtil.isNotEmpty(s)) s.toInt() else 0
-            } catch (e: Exception) {
-              0
-            }
-          }
-        },
-      )
+    if (myProject.isDisposed) return
+    val bridge =
+      myBridge?.takeIf { it.isConnected }
+        ?: AndroidSdkUtils.getDebugBridge(myProject)?.also { myBridge = it }
+    val devices = bridge?.let { getFilteredDevices(it) } ?: EMPTY_DEVICE_ARRAY
+    if (devices.size > 1) {
+      devices.sortByDescending(::safeGetApiLevel)
     }
+    myRowSnapshots =
+      devices.associate { device ->
+        device.serialNumber to
+          DeviceRowSnapshot(
+            name = generateDeviceName(device),
+            state = getDeviceState(device),
+            compatibility = computeCompatibility(device),
+          )
+      }
     if (!myDisplayedDevices.contentEquals(devices)) {
       myDetectedDevicesRef.set(devices)
       ApplicationManager.getApplication()
-        .invokeLater({ refreshTable() }, ModalityState.stateForComponent(myDeviceTable))
+        .invokeLater(
+          {
+            if (!myRefreshingAlarm.isDisposed) {
+              refreshTable()
+            }
+          },
+          ModalityState.any(),
+        )
     } else if (devices.isNotEmpty()) {
       ApplicationManager.getApplication()
         .invokeLater(
           {
-            myDeviceTable.repaint()
-            fireSelectedDevicesChanged()
+            if (!myRefreshingAlarm.isDisposed) {
+              myDeviceTable.repaint()
+              fireSelectedDevicesChanged()
+            }
           },
-          ModalityState.stateForComponent(myDeviceTable),
+          ModalityState.any(),
         )
     }
   }
@@ -227,9 +250,16 @@ class MyDeviceChooser(
     myProcessSelectionFlag = true
   }
 
-  fun hasDevices(): Boolean {
-    return myDetectedDevicesRef.get().isNotEmpty()
-  }
+  private fun safeGetApiLevel(device: IDevice): Int =
+    try {
+      val s = device.getProperty(IDevice.PROP_BUILD_API_LEVEL)
+      if (StringUtil.isNotEmpty(s)) s.toInt() else 0
+    } catch (e: Exception) {
+      if (e is ControlFlowException) throw e
+      0
+    }
+
+  fun hasDevices(): Boolean = myDetectedDevicesRef.get().isNotEmpty()
 
   val preferredFocusComponent: JComponent
     get() = myDeviceTable
@@ -277,94 +307,82 @@ class MyDeviceChooser(
   }
 
   fun fireSelectedDevicesChanged() {
-    for (listener in myListeners) {
-      listener.selectedDevicesChanged()
-    }
+    myListeners.forEach { it.selectedDevicesChanged() }
   }
 
   fun addListener(listener: DeviceChooserListener) {
     myListeners.add(listener)
   }
 
+  private data class DeviceRowSnapshot(
+    val name: String,
+    val state: String,
+    val compatibility: Any?,
+  )
+
+  private fun computeCompatibility(device: IDevice): Any? {
+    val info = myFacetRunInfo
+    val minSdk = info.minSdkVersion ?: return null
+    val target = info.projectTarget ?: return null
+    val connectedDevice: AndroidDevice = androidDevice(device).get()
+    return try {
+      if (minSdk.isDone)
+        connectedDevice.canRun(
+          minSdk.get(),
+          target,
+          { EnumSet.noneOf(HardwareFeature::class.java) },
+          info.supportedAbis,
+        )
+      else false
+    } catch (_: InterruptedException) {
+      false
+    } catch (_: ExecutionException) {
+      false
+    }
+  }
+
+  /** Remove after 241.18034 */
+  private fun androidDevice(device: IDevice) =
+    object : BackwardCompatibleGetter<AndroidDevice>() {
+      override fun getCurrentImplementation(): AndroidDevice = FakeAndroidDevice(device)
+
+      override fun getPreviousImplementation(): AndroidDevice =
+        Reflect.onClass("com.android.tools.idea.run.ConnectedAndroidDevice").create(device).get()
+    }
+
+  private fun generateDeviceName(device: IDevice): String =
+    device.name
+      .replace(device.serialNumber, "")
+      .replace("[-_]".toRegex(), " ")
+      .replace("[\\[\\]]".toRegex(), "")
+
   private inner class MyDeviceTableModel(val myDevices: Array<IDevice>) : AbstractTableModel() {
-    override fun getColumnName(column: Int): String {
-      return COLUMN_TITLES[column]
-    }
+    override fun getColumnName(column: Int): String = COLUMN_TITLES[column]
 
-    override fun getRowCount(): Int {
-      return myDevices.size
-    }
+    override fun getRowCount(): Int = myDevices.size
 
-    override fun getColumnCount(): Int {
-      return COLUMN_TITLES.size
-    }
+    override fun getColumnCount(): Int = COLUMN_TITLES.size
 
     override fun getValueAt(rowIndex: Int, columnIndex: Int): Any? {
       if (rowIndex >= myDevices.size) {
         return null
       }
       val device = myDevices[rowIndex]
-      when (columnIndex) {
-        DEVICE_NAME_COLUMN_INDEX -> return generateDeviceName(device)
-        SERIAL_COLUMN_INDEX -> return device.serialNumber
-        DEVICE_STATE_COLUMN_INDEX -> return getDeviceState(device)
-        COMPATIBILITY_COLUMN_INDEX -> {
-          val minSdk = myMinSdkVersion ?: return null
-          val target = myProjectTarget ?: return null
-          val connectedDevice: AndroidDevice = androidDevice(device).get()
-          return try {
-            if (minSdk.isDone)
-              connectedDevice.canRun(
-                minSdk.get(),
-                target,
-                { EnumSet.noneOf(HardwareFeature::class.java) },
-                mySupportedAbis,
-              )
-            else false
-          } catch (e: InterruptedException) {
-            false
-          } catch (e: ExecutionException) {
-            false
-          }
-        }
+      val snapshot = myRowSnapshots[device.serialNumber]
+      return when (columnIndex) {
+        DEVICE_NAME_COLUMN_INDEX -> snapshot?.name ?: device.serialNumber
+        SERIAL_COLUMN_INDEX -> device.serialNumber
+        DEVICE_STATE_COLUMN_INDEX -> snapshot?.state ?: getDeviceState(device)
+        COMPATIBILITY_COLUMN_INDEX -> snapshot?.compatibility
+        else -> null
       }
-      return null
-    }
-
-    /** Remove after 241.18034 */
-    private fun androidDevice(device: IDevice) =
-      object : BackwardCompatibleGetter<AndroidDevice>() {
-        override fun getCurrentImplementation(): AndroidDevice {
-          return FakeAndroidDevice(device)
-        }
-
-        override fun getPreviousImplementation(): AndroidDevice {
-          return Reflect.onClass("com.android.tools.idea.run.ConnectedAndroidDevice")
-            .create(device)
-            .get()
-        }
-      }
-
-    private fun generateDeviceName(device: IDevice): String {
-      return device.name
-        .replace(device.serialNumber, "")
-        .replace("[-_]".toRegex(), " ")
-        .replace("[\\[\\]]".toRegex(), "")
     }
 
     override fun getColumnClass(columnIndex: Int): Class<*> {
       return when (columnIndex) {
-        COMPATIBILITY_COLUMN_INDEX -> {
-          LaunchCompatibility::class.java
-        }
-
-        DEVICE_NAME_COLUMN_INDEX -> {
-          IDevice::class.java
-        }
-
-        else -> {
-          String::class.java
-        }
+        COMPATIBILITY_COLUMN_INDEX -> LaunchCompatibility::class.java
+        DEVICE_NAME_COLUMN_INDEX -> IDevice::class.java
+        else -> String::class.java
       }
     }
   }
@@ -412,24 +430,6 @@ class MyDeviceChooser(
     private const val COMPATIBILITY_COLUMN_INDEX = 3
     private const val REFRESH_INTERVAL_MS = 500
     val EMPTY_DEVICE_ARRAY = arrayOf<IDevice>()
-
-    private fun getRequiredHardwareFeatures(
-      requiredFeatures: List<UsesFeature>
-    ): EnumSet<
-      HardwareFeature
-    > { // Currently, this method is hardcoded to only search if the list of required features
-        // includes a watch.
-      // We may not want to search the device for every possible feature, but only a small subset of
-      // important
-      // features, starting with hardware type watch..
-      for (feature in requiredFeatures) {
-        val name = feature.name
-        if (name != null && UsesFeature.HARDWARE_TYPE_WATCH == name.stringValue) {
-          return EnumSet.of(HardwareFeature.WATCH)
-        }
-      }
-      return EnumSet.noneOf(HardwareFeature::class.java)
-    }
 
     private fun getDeviceState(device: IDevice): String {
       val state = device.state
@@ -486,6 +486,5 @@ class MyDeviceChooser(
     // Allow sorting by columns (in lexicographic order)
     myDeviceTable.autoCreateRowSorter = true
     myRefreshingAlarm = Alarm(Alarm.ThreadToUse.POOLED_THREAD, this)
-    myBridge = AndroidSdkUtils.getDebugBridge(myProject)
   }
 }

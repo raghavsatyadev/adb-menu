@@ -3,6 +3,7 @@ package io.github.raghavsatyadev.adbidea
 import com.intellij.ide.plugins.PluginManagerCore
 import com.intellij.ide.util.PropertiesComponent
 import com.intellij.openapi.components.Service
+import com.intellij.openapi.diagnostic.ControlFlowException
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.extensions.PluginId
 import com.intellij.util.text.SemVer
@@ -34,6 +35,7 @@ class Application {
         logger.error("Plugin version is null for plugin ID: $pluginId")
       }
     } catch (e: Exception) {
+      if (e is ControlFlowException) throw e
       NotificationHelper.error(
         "Couldn't initialize ADB Menu: ${NotificationHelper.escape(AdbUtil.describeError(e))}"
       )

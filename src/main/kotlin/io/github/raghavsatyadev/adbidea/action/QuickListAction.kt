@@ -37,6 +37,7 @@ class QuickListAction : QuickSwitchSchemeAction(), DumbAware {
     addAction("io.github.raghavsatyadev.adbidea.action.DisableMobileAction", group)
     group.addSeparator()
     addAction("io.github.raghavsatyadev.adbidea.action.ForgetDevicesAction", group)
+    addAction("io.github.raghavsatyadev.adbidea.action.ReportBugAction", group)
   }
 
   private fun addAction(actionId: String, toGroup: DefaultActionGroup) {

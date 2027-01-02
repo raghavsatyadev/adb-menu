@@ -1,5 +1,7 @@
 package io.github.raghavsatyadev.adbidea.adb.command
 
+import com.intellij.openapi.diagnostic.ControlFlowException
+import com.intellij.openapi.progress.ProcessCanceledException
 import io.github.raghavsatyadev.adbidea.adb.AdbUtil
 import io.github.raghavsatyadev.adbidea.adb.command.receiver.GenericReceiver
 import io.github.raghavsatyadev.adbidea.ui.NotificationHelper.error
@@ -34,7 +36,10 @@ class ToggleSvcCommand(private val command: SvcCommand, private val enable: Bool
           project,
         )
         return true
+      } catch (e: ProcessCanceledException) {
+        throw e
       } catch (e: Exception) {
+        if (e is ControlFlowException) throw e
         error(
           "Failure while attempting to ${enable.toState()} ${command.description} on ${escape(device.name)}: ${escape(AdbUtil.describeError(e))}",
           project,

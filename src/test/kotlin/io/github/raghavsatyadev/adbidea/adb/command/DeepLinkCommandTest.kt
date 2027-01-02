@@ -9,7 +9,7 @@ class DeepLinkCommandTest {
   fun restrictedToApp() {
     val cmd = DeepLinkCommand.buildShellCommand(DeepLinkOptions("myapp://home?a=1&b=2"), "com.pkg")
     assertThat(cmd)
-      .isEqualTo("am start -W -a android.intent.action.VIEW -d 'myapp://home?a=1&b=2' com.pkg")
+      .isEqualTo("am start -W -a android.intent.action.VIEW -d 'myapp://home?a=1&b=2' 'com.pkg'")
   }
 
   @Test

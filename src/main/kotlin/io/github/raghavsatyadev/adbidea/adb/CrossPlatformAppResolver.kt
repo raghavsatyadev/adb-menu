@@ -1,5 +1,7 @@
 package io.github.raghavsatyadev.adbidea.adb
 
+import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.Project
 import java.io.File
 
@@ -12,39 +14,60 @@ import java.io.File
  */
 object CrossPlatformAppResolver {
 
-  fun resolvePackageName(project: Project): String? =
-    project.basePath?.let { resolvePackageName(File(it)) }
+  sealed interface Resolution {
+    data class Found(val packageName: String) : Resolution
 
-  fun resolvePackageName(root: File): String? {
+    data object UnreadableApplicationId : Resolution
+
+    data object NotFound : Resolution
+  }
+
+  fun resolve(project: Project): Resolution {
+    val basePath = project.basePath ?: return Resolution.NotFound
+    val root = File(basePath)
+    val app = ApplicationManager.getApplication()
+    return if (app != null && app.isDispatchThread) {
+      ProgressManager.getInstance()
+        .runProcessWithProgressSynchronously<Resolution, RuntimeException>(
+          { resolve(root) },
+          "Resolving Android application ID...",
+          true,
+          project,
+        )
+    } else {
+      resolve(root)
+    }
+  }
+
+  fun resolve(root: File): Resolution {
     val app = File(root, "android/app")
-    if (!app.isDirectory) return null
+    if (!app.isDirectory) return Resolution.NotFound
     for (name in listOf("build.gradle.kts", "build.gradle")) {
       val file = File(app, name)
       if (file.isFile) {
         val text = file.readText()
-        parseGradle(text)?.let { return it }
-        if (hasUnreadableApplicationIdText(text)) return null
+        parseGradle(text)?.let { return Resolution.Found(it) }
+        if (hasUnreadableApplicationIdText(text)) return Resolution.UnreadableApplicationId
       }
     }
     val manifest = File(app, "src/main/AndroidManifest.xml")
-    if (manifest.isFile) MANIFEST_PACKAGE.find(manifest.readText())?.let { return it.groupValues[1] }
-    return null
+    if (manifest.isFile) {
+      MANIFEST_PACKAGE.find(manifest.readText())?.let { return Resolution.Found(it.groupValues[1]) }
+    }
+    return Resolution.NotFound
   }
+
+  fun resolvePackageName(project: Project): String? =
+    (resolve(project) as? Resolution.Found)?.packageName
+
+  fun resolvePackageName(root: File): String? =
+    (resolve(root) as? Resolution.Found)?.packageName
 
   fun hasUnreadableApplicationId(project: Project): Boolean =
-    project.basePath?.let { hasUnreadableApplicationId(File(it)) } ?: false
+    resolve(project) is Resolution.UnreadableApplicationId
 
-  fun hasUnreadableApplicationId(root: File): Boolean {
-    val app = File(root, "android/app")
-    if (!app.isDirectory) return false
-    for (name in listOf("build.gradle.kts", "build.gradle")) {
-      val file = File(app, name)
-      if (file.isFile && hasUnreadableApplicationIdText(file.readText())) {
-        return true
-      }
-    }
-    return false
-  }
+  fun hasUnreadableApplicationId(root: File): Boolean =
+    resolve(root) is Resolution.UnreadableApplicationId
 
   private fun hasUnreadableApplicationIdText(text: String): Boolean {
     val code = stripLineComments(text)

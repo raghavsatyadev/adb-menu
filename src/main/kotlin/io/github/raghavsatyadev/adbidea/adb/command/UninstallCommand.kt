@@ -1,5 +1,7 @@
 package io.github.raghavsatyadev.adbidea.adb.command
 
+import com.intellij.openapi.diagnostic.ControlFlowException
+import com.intellij.openapi.progress.ProcessCanceledException
 import io.github.raghavsatyadev.adbidea.adb.AdbUtil
 import io.github.raghavsatyadev.adbidea.adb.command.receiver.GenericReceiver
 import io.github.raghavsatyadev.adbidea.ui.NotificationHelper.error
@@ -13,7 +15,12 @@ class UninstallCommand : Command {
       try {
         // Newer Studio builds dropped IDevice.uninstallPackage, so call pm directly.
         val receiver = GenericReceiver()
-        device.executeShellCommand("pm uninstall $packageName", receiver, 60L, TimeUnit.SECONDS)
+        device.executeShellCommand(
+          "pm uninstall ${AdbUtil.shellQuote(packageName)}",
+          receiver,
+          60L,
+          TimeUnit.SECONDS,
+        )
         if (receiver.adbOutputLines.any { it.trim().startsWith("Success") }) {
           info("<b>${escape(packageName)}</b> uninstalled on ${escape(device.name)}", project)
           return true
@@ -32,7 +39,10 @@ class UninstallCommand : Command {
             project,
           )
         }
+      } catch (e: ProcessCanceledException) {
+        throw e
       } catch (e1: Exception) {
+        if (e1 is ControlFlowException) throw e1
         error("Uninstall fail... ${escape(AdbUtil.describeError(e1))}", project)
       }
       return false

@@ -3,6 +3,8 @@ package io.github.raghavsatyadev.adbidea.adb
 import com.android.ddmlib.IDevice
 import com.google.common.util.concurrent.ThreadFactoryBuilder
 import com.intellij.ide.util.PropertiesComponent
+import com.intellij.openapi.diagnostic.ControlFlowException
+import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.DialogWrapper
 import com.intellij.openapi.ui.DoNotAskOption
@@ -228,7 +230,10 @@ object AdbFacade {
             coroutineScope = objectGraph.projectScope,
           )
         )
+      } catch (e: ProcessCanceledException) {
+        throw e
       } catch (t: Throwable) {
+        if (t is ControlFlowException) throw t
         NotificationHelper.error(NotificationHelper.escape(AdbUtil.describeError(t)), project)
       }
     }

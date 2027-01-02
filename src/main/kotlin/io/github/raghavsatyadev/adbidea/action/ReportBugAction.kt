@@ -1,7 +1,9 @@
 package io.github.raghavsatyadev.adbidea.action
 
+import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
+import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.ui.Messages
 import io.github.raghavsatyadev.adbidea.diagnostics.AdbMenuErrorReportSubmitter
 import io.github.raghavsatyadev.appkit.diagnostics.ReportKind
@@ -10,7 +12,9 @@ import io.github.raghavsatyadev.appkit.diagnostics.ReportKind
  * Manual "Report Bug / Send Feedback" action. Asks user consent before attaching redacted IDE/OS
  * info and opens a prefilled GitHub issue in the browser.
  */
-class ReportBugAction : AnAction() {
+class ReportBugAction : AnAction(), DumbAware {
+    override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
+
     override fun actionPerformed(e: AnActionEvent) {
         val choice = Messages.showYesNoCancelDialog(
             e.project,

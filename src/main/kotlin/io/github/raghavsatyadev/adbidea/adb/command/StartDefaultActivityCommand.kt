@@ -4,6 +4,8 @@ import com.android.ddmlib.IDevice
 import com.android.ddmlib.MultiLineReceiver
 import com.google.common.base.Joiner
 import com.google.common.base.Strings
+import com.intellij.openapi.diagnostic.ControlFlowException
+import com.intellij.openapi.progress.ProcessCanceledException
 import io.github.raghavsatyadev.adbidea.adb.AdbUtil
 import io.github.raghavsatyadev.adbidea.adb.ShellCommandsFactory.startComponent
 import io.github.raghavsatyadev.adbidea.adb.command.receiver.GenericReceiver
@@ -43,7 +45,10 @@ class StartDefaultActivityCommand(private val withDebugger: Boolean) : Command {
         }
         info("<b>${escape(packageName)}</b> started on ${escape(device.name)}", project)
         return true
+      } catch (e: ProcessCanceledException) {
+        throw e
       } catch (e: Exception) {
+        if (e is ControlFlowException) throw e
         error("Start fail... ${escape(AdbUtil.describeError(e))}", project)
       }
       return false
@@ -70,7 +75,8 @@ class StartDefaultActivityCommand(private val withDebugger: Boolean) : Command {
   }
 
   private fun IDevice.runPackageQuery(subcommand: String, category: String, pkg: String): List<String> {
-    val cmd = "cmd package $subcommand -a android.intent.action.MAIN -c $category --brief $pkg"
+    val cmd =
+      "cmd package $subcommand -a android.intent.action.MAIN -c $category --brief ${AdbUtil.shellQuote(pkg)}"
     val receiver = GenericReceiver()
     executeShellCommand(cmd, receiver, 15L, TimeUnit.SECONDS)
     return receiver.adbOutputLines.map { it.trim() }.filter { it.isNotEmpty() }

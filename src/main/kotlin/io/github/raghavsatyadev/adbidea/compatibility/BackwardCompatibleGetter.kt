@@ -1,5 +1,6 @@
 package io.github.raghavsatyadev.adbidea.compatibility
 
+import com.intellij.openapi.diagnostic.ControlFlowException
 import org.joor.ReflectException
 
 /**
@@ -13,6 +14,7 @@ abstract class BackwardCompatibleGetter<T> {
         } catch (error: LinkageError) {
             getPreviousImplementation()
         } catch (e: Throwable) {
+            if (e is ControlFlowException) throw e
             if (isReflectiveException(e)) {
                 getPreviousImplementation()
             } else {

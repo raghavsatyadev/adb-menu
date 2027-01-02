@@ -1,6 +1,8 @@
 package io.github.raghavsatyadev.adbidea.adb.command
 
 import com.android.ddmlib.IDevice
+import com.intellij.openapi.diagnostic.ControlFlowException
+import com.intellij.openapi.progress.ProcessCanceledException
 import io.github.raghavsatyadev.adbidea.adb.AdbUtil
 import io.github.raghavsatyadev.adbidea.adb.command.receiver.GenericReceiver
 import io.github.raghavsatyadev.adbidea.ui.NotificationHelper
@@ -44,7 +46,10 @@ class RevokePermissionsCommand : Command {
                   val failure = receiver.failureLine() ?: nonEmptyLines.first()
                   failures.add("$permission ($failure)")
                 }
+              } catch (e: ProcessCanceledException) {
+                throw e
               } catch (e: Exception) {
+                if (e is ControlFlowException) throw e
                 failures.add("$permission (${AdbUtil.describeError(e)})")
               }
             }
@@ -67,7 +72,10 @@ class RevokePermissionsCommand : Command {
         } else {
           error("${escape(device.name)} must be at least api level 23", project)
         }
+      } catch (e: ProcessCanceledException) {
+        throw e
       } catch (e1: Exception) {
+        if (e1 is ControlFlowException) throw e1
         error("Revoking permissions fail... ${escape(AdbUtil.describeError(e1))}", project)
       }
       return false

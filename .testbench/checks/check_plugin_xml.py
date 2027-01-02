@@ -114,6 +114,8 @@ def main() -> int:
 
     if "AdbMenu" not in seen_ids:
         fail("action group 'AdbMenu' is missing from <actions>")
+    else:
+        check_quick_list_parity(root)
 
     if errors:
         print(f"FAIL: plugin.xml checks ({len(errors)} problem(s)):")
@@ -124,6 +126,44 @@ def main() -> int:
     actions = sum(1 for _ in root.iter("action"))
     print(f"OK: plugin.xml valid ({plugin_id}, {actions} actions, all classes and icons resolved)")
     return 0
+
+
+QUICK_LIST_ID = "io.github.raghavsatyadev.adbidea.action.AdbIdeaQuickList"
+QUICK_LIST_FQN = "io.github.raghavsatyadev.adbidea.action.QuickListAction"
+ADD_ACTION_RE = re.compile(r'\baddAction\(\s*"([^"]+)"')
+
+
+def check_quick_list_parity(root: ET.Element) -> None:
+    adb_menu_group = next(
+        (g for g in root.iter("group") if g.get("id") == "AdbMenu"),
+        None,
+    )
+    if adb_menu_group is None:
+        return
+    menu_ids = {
+        a.get("id")
+        for a in adb_menu_group.findall("action")
+        if a.get("id") and a.get("id") != QUICK_LIST_ID
+    }
+    source = find_class_source(QUICK_LIST_FQN)
+    if source is None:
+        fail(f"QuickListAction parity: missing source for '{QUICK_LIST_FQN}'")
+        return
+    quick_list_ids = ADD_ACTION_RE.findall(source.read_text(encoding="utf-8"))
+    seen_quick: set[str] = set()
+    for action_id in quick_list_ids:
+        if action_id in seen_quick:
+            fail(f"QuickListAction.kt: duplicate addAction('{action_id}')")
+        seen_quick.add(action_id)
+    missing = sorted(menu_ids - seen_quick)
+    if missing:
+        fail(f"QuickListAction.kt is missing AdbMenu action(s): {', '.join(missing)}")
+    extra = sorted(seen_quick - menu_ids)
+    if extra:
+        fail(
+            f"QuickListAction.kt references action(s) not in <group id='AdbMenu'>: "
+            f"{', '.join(extra)}"
+        )
 
 
 def check_icon(icon: str, where: str) -> None:

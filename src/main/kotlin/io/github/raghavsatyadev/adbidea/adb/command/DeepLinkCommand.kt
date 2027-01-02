@@ -1,5 +1,6 @@
 package io.github.raghavsatyadev.adbidea.adb.command
 
+import com.intellij.openapi.diagnostic.ControlFlowException
 import com.intellij.openapi.progress.ProcessCanceledException
 import io.github.raghavsatyadev.adbidea.adb.AdbUtil
 import io.github.raghavsatyadev.adbidea.adb.command.receiver.GenericReceiver
@@ -47,6 +48,7 @@ class DeepLinkCommand(private val options: DeepLinkOptions) : Command {
       } catch (e: ProcessCanceledException) {
         throw e
       } catch (e: Exception) {
+        if (e is ControlFlowException) throw e
         NotificationHelper.error(
           "Deep link failed... ${escape(AdbUtil.describeError(e))}",
           project,
@@ -61,7 +63,7 @@ class DeepLinkCommand(private val options: DeepLinkOptions) : Command {
       sb.append(" -d ").append(shellQuote(options.url))
       if (options.newTask || options.clearTask) sb.append(" --activity-new-task")
       if (options.clearTask) sb.append(" --activity-clear-task")
-      if (options.restrictToApp) sb.append(' ').append(packageName)
+      if (options.restrictToApp) sb.append(' ').append(AdbUtil.shellQuote(packageName))
       return sb.toString()
     }
 
